@@ -33,11 +33,16 @@ class GeminiRouter:
         self.lock = asyncio.Lock()
 
     async def generate(self, instruction: str, payload: dict[str, Any],
-                       schema: dict[str, Any] | None, *, max_output_tokens: int = 2048) -> ModelResponse:
+                       schema: dict[str, Any] | None, *, max_output_tokens: int = 2048,
+                       max_attempts: int | None = None) -> ModelResponse:
+        if max_attempts is not None and max_attempts < 1:
+            raise ValueError('Attempt limit must be positive')
         # Serialize quota accounting across concurrent turns/evaluation requests.
         async with self.lock:
             attempted: list[str] = []
             for model in self.models:
+                if max_attempts is not None and len(attempted) >= max_attempts:
+                    break
                 if self.cooldown.get(model, 0) > time.monotonic():
                     continue
                 attempted.append(model)
@@ -84,3 +89,8 @@ class GeminiRouter:
                     raise RuntimeError('Invalid Gemini structured response') from None
                 return ModelResponse(result, model, tuple(attempted))
             raise QuotaExhausted('No configured model currently has available capacity')
+
+    async def generate_once(self, instruction: str, payload: dict[str, Any],
+                            schema: dict[str, Any]) -> ModelResponse:
+        """One HTTP attempt; no hidden fallback inside an answering phase."""
+        return await self.generate(instruction, payload, schema, max_attempts=1)

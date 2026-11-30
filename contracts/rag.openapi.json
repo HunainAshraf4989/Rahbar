@@ -82,6 +82,38 @@
           }
         }
       }
+    },
+    "/dev/rag/sessions/{session_id}": {
+      "delete": {
+        "summary": "Close",
+        "operationId": "close_dev_rag_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -176,6 +208,7 @@
             "type": "string",
             "enum": [
               "answered",
+              "social",
               "refused",
               "clarification"
             ],

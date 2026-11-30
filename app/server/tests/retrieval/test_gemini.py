@@ -77,3 +77,18 @@ def test_flash_thinking_is_bounded_and_truncated_output_is_rejected(model):
             with pytest.raises(RuntimeError, match='Invalid Gemini structured response'):
                 await GeminiRouter(client, 'secret', [model]).generate('', {}, None)
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('status',[404,429,503])
+def test_answering_phase_never_hides_a_second_provider_attempt(status):
+    called = []
+    def handle(request):
+        called.append(request.url.path)
+        return httpx.Response(status)
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            router = GeminiRouter(client,'secret',['first','second'])
+            with pytest.raises(QuotaExhausted):
+                await router.generate_once('instruction',{}, {})
+    asyncio.run(run())
+    assert len(called) == 1

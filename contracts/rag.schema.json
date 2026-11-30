@@ -29,6 +29,7 @@
         "outcome": {
           "enum": [
             "answered",
+            "social",
             "refused",
             "clarification"
           ],

@@ -8,13 +8,24 @@
 export type TextRagContracts = TextQuestion | TurnAnswer;
 export type Question = string;
 export type Revision = number;
-export type Outcome = "answered" | "refused" | "clarification";
+export type Outcome = "answered" | "social" | "refused" | "clarification";
 export type Text = string;
 export type Text1 = string;
 /**
  * @minItems 1
+ * @maxItems 10
  */
-export type Citations = [Citation, ...Citation[]];
+export type Citations =
+  | [Citation]
+  | [Citation, Citation]
+  | [Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation, Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation, Citation, Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation, Citation, Citation, Citation, Citation, Citation]
+  | [Citation, Citation, Citation, Citation, Citation, Citation, Citation, Citation, Citation, Citation];
 export type PassageId = string;
 export type Quote = string;
 export type Sentences = Sentence[];
