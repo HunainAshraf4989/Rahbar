@@ -106,3 +106,30 @@ def load_retrieval_settings(root: Path) -> RetrievalSettings:
     if any(not re.fullmatch(r'[a-zA-Z0-9._-]+', model) for model in judge_models):
         raise ValueError('Invalid RAHBAR_RAG_JUDGE_MODELS')
     return RetrievalSettings(gemini_api_key=key, models=models, judge_models=judge_models)
+
+
+@dataclass(frozen=True)
+class QdrantSettings:
+    url: str = field(default='', repr=False)
+    api_key: str = field(default='', repr=False)
+
+
+def load_qdrant_settings(root: Path, url_override: str | None = None) -> QdrantSettings:
+    """Remote keys are only sent to their configured URL, never an arbitrary override."""
+    values = {**dotenv_values(root / '.env'), **dotenv_values(root / '.env.local'), **os.environ}
+    url = str(values.get('RAHBAR_QDRANT_URL') or values.get('QDRANT_URL') or '').strip()
+    key = str(values.get('RAHBAR_QDRANT_API_KEY') or values.get('QDRANT_API_KEY') or '').strip()
+    if url_override:
+        if key and url_override.rstrip('/') != url.rstrip('/'):
+            raise ValueError('Qdrant URL override does not match the configured credential host')
+        url = url_override
+    if key and not url:
+        raise ValueError('Qdrant API key requires its configured URL')
+    if url:
+        parsed = urlsplit(url)
+        if (parsed.scheme not in {'http', 'https'} or not parsed.hostname
+                or parsed.username or parsed.password or parsed.query or parsed.fragment):
+            raise ValueError('Invalid Qdrant endpoint')
+        if key and parsed.scheme != 'https':
+            raise ValueError('Authenticated Qdrant requests require HTTPS')
+    return QdrantSettings(url=url, api_key=key)

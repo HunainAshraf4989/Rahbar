@@ -11,7 +11,9 @@ from qdrant_client import QdrantClient, models
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
+from rahbar.retrieval.content_policy import prepared_fact_eligible
 from rahbar.retrieval.corpus import normalize
+from rahbar.retrieval.index_identity import collection_name
 
 
 def tokens(text: str) -> list[str]:
@@ -20,18 +22,19 @@ def tokens(text: str) -> list[str]:
 
 
 class HybridIndex:
-    def __init__(self, directory: Path, model_revision: str, url: str | None = None):
+    def __init__(self, directory: Path, model_revision: str, url: str | None = None, *, device: str = 'cpu', api_key: str | None = None):
         self.directory = directory
         self.search_lock = threading.Lock()
         self.revision = model_revision
-        self.client = QdrantClient(url=url) if url else QdrantClient(path=str(directory / 'qdrant'))
-        self.encoder = SentenceTransformer('BAAI/bge-m3', revision=model_revision, device='cpu')
+        self.client = QdrantClient(url=url, api_key=api_key, timeout=30) if url else QdrantClient(path=str(directory / 'qdrant'))
+        self.encoder = SentenceTransformer('BAAI/bge-m3', revision=model_revision, device=device)
         self.encoder.max_seq_length = 1024
         self.records = [json.loads(line) for line in (directory / 'passages.jsonl').read_text().splitlines()]
         self.lexical = BM25Okapi([tokens(r['canonical_text']) for r in self.records])
         self.by_id = {r['passage_id']: r for r in self.records}
+        self.prepared_ids = {i for i, row in enumerate(self.records) if prepared_fact_eligible(row)}
         fingerprint = hashlib.sha256((directory / 'passages.jsonl').read_bytes()).hexdigest()
-        self.collection = 'rahbar_' + hashlib.sha256((fingerprint + model_revision + ':maxlen1024:normalized:cosine:v1').encode()).hexdigest()[:24]
+        self.collection = collection_name(fingerprint, model_revision)
 
     def build(self, batch_size: int = 8) -> None:
         started = perf_counter()
@@ -76,7 +79,7 @@ class HybridIndex:
         temporary_manifest.replace(self.directory / 'index.json')
 
     def search(self, question: str, k: int = 10, *, unit_id: str | None = None,
-               reviewed_only: bool = False, mode: str = 'hybrid') -> list[dict[str, Any]]:
+               reviewed_only: bool = False, mode: str = 'hybrid', prepared_only: bool = False) -> list[dict[str, Any]]:
         if mode not in {'hybrid', 'dense', 'bm25'} or not 1 <= k <= 100:
             raise ValueError('Invalid retrieval mode or result limit')
         if not normalize(question):
@@ -86,7 +89,8 @@ class HybridIndex:
             raise ValueError('Index manifest mismatch; rebuild required')
         eligible = {i for i, record in enumerate(self.records)
                     if (unit_id is None or unit_id in record.get('unit_ids', []))
-                    and (not reviewed_only or record.get('publication_eligible', False))}
+                    and (not reviewed_only or record.get('publication_eligible', False))
+                    and (not prepared_only or i in self.prepared_ids)}
         if not eligible:
             return []
         conditions: list[models.Condition] = []
@@ -94,6 +98,8 @@ class HybridIndex:
             conditions.append(models.FieldCondition(key='unit_ids', match=models.MatchValue(value=unit_id)))
         if reviewed_only:
             conditions.append(models.FieldCondition(key='publication_eligible', match=models.MatchValue(value=True)))
+        if prepared_only:
+            conditions.append(models.HasIdCondition(has_id=sorted(eligible)))
         rankings = []
         # The local Qdrant client and shared encoder are serialized across worker threads.
         with self.search_lock:
