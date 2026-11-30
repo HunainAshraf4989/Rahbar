@@ -1,114 +1,232 @@
-# Multilingual retrieval and experimental text RAG
+# Retrieval engine
 
-This implementation uses pinned BGE-M3 dense embeddings, BM25, reciprocal rank
-fusion and Qdrant from the outset. English, Urdu and mixed questions use the same
-index. The text service resolves follow-ups from server-owned history, decomposes
-cross-topic questions and requires quoted evidence plus a separate support check.
-It is a development API; the main voice pipeline is not connected yet.
+BGE-M3 dense retrieval, BM25 and reciprocal rank fusion share a Qdrant index.
+The experimental text API searches lesson evidence first when a cache is bound,
+then uses one answering call with one optional full-corpus recovery. It checks
+citation integrity without a separate planner, classifier or LLM judge.
+The main voice pipeline is not connected to this engine yet.
 
-## Content and publication
+## Current corpus
 
-Raw sources are read-only. `prepare.py` inventories, normalizes and deduplicates
-passages with provenance and quarantine reports. `curriculum.cjs` extracts source
-unit keys; `map.py` performs exact joins. `preflight.py` excludes passages exceeding
-1024 BGE-M3 tokens instead of silently truncating them. Review metadata must come
-from actual human review; mapping alone does not approve content. Answers currently
-permit reviewed, mapped ordinary facts only. Safety procedures remain withheld.
+The frozen local input is root `.cache/retrieval/cleaned-v4/passages.jsonl`:
+75,873 chunks, each <=512 model tokens, with 64-token overlap where needed.
+`validation.json`, `quality-summary.json` and `deduplication.json` record counts,
+source hashes and rule versions. Raw sources are unchanged. Numeric specifications,
+conflicting detail candidates, acquisition-error material and missing circuit/visual
+context are withheld by the preparation rules where detected. Structural validation
+is not proof that every source statement is factually correct.
 
-The November 2026 preparation produced 76,755 draft candidates from 39 files,
-16,991 exact curriculum matches and 72,246 indexable passages after excluding
-4,509 oversized candidates. The full CPU index is still incomplete. These counts
-are preparation measurements, not retrieval-quality results. There is no reviewed
-gold set or approved full-corpus answer release yet.
+`prepare.py --whole-records` -> `map.py` -> `rechunk.py` -> `deduplicate.py` ->
+`validate_corpus.py` produces versioned artifacts. Mapping normalizes formatting and
+theory/practical delivery labels; unrelated topics are not fuzzy-mapped. Deduplication
+preserves provenance, case-sensitive units, negation and distinct source contexts.
+Near-duplicate search is approximate; candidate records remain available for review.
+Use `deduplicate.py SOURCE OUTPUT --parents WHOLE_RECORD_PASSAGES` to apply source
+exclusions to all derived chunks. `audit.py` checks raw inventory hashes and quality
+markers. Evidence-backed exclusions can be supplied with `rechunk.py --decisions`;
+corrections require separately sourced content rather than overwriting raw facts.
 
-## Environment and indexing
+## Gold set and evaluation order
 
-Run from this worktree with `PYTHONPATH=app/server`. Install `requirements.txt` in
-a project-local Python environment; add `requirements-eval.txt` for RAGAS. Use
-CPU Torch or a compatible existing installation on CPU hosts. Keep `HF_HOME`
-project-local. The pinned embedding revision is
+`build_gold.py` uses fixed source-linked scenario seeds, saves every generation and
+validation response, applies corrections, and resumes accepted batches. The target
+is 300 questions in 100 families: English, Urdu and mixed variants, balanced into
+150 development/150 test questions. Families cover single-topic, cross-topic,
+follow-up, refusal and ambiguity scenarios. `validate_gold.py` verifies exact
+evidence references, scenario uniqueness and family/topic/source split separation.
+
+Finish corpus preparation and gold validation before the full index build. A
+full-corpus BM25 baseline can run immediately with `evaluate_lexical.py`; dense and
+hybrid evaluation requires completed vector indexing. Use the development split
+for iteration, then run the held-out test comparison. `report.py` gives language
+slices, fact-group recall, complete evidence, MRR/nDCG and family-bootstrap intervals.
+It separates different planner models/configurations.
+Retrieval runs save a `.manifest.json` beside the result JSONL and validate the
+exact gold rows, corpus fingerprint, split and configuration before resuming.
+Successful planner responses are saved in `.plans.jsonl` before Qdrant searches,
+so a network failure does not require another model call. Rerun the same command
+to skip completed questions and reuse pending plans. Changed inputs require a new
+output path. Earlier output files without manifests cannot be resumed this way.
+Reports separate cached-plan retrieval latency from full-query latency.
+The historical offline planner ablation uses this query selection: search each requested facet first,
+then the resolved standalone question; retain the original query only when no
+conversation history needs resolving. The planner writes English corpus-search
+queries while final answers still follow the user's language. Ambiguous singular
+references require clarification, not an expanded question about every candidate.
+Planner output containing Devanagari is rejected before retrieval.
+Plans record plausible `reference_candidates` for singular references. Two or
+more distinct reported candidates force clarification even when the model's
+`clarification` field is empty. Explicitly named comparison facets are not
+reference candidates. This guard still depends on the model identifying the
+alternatives; evaluate missed and unnecessary clarifications separately.
+The CLI waits 13 seconds before each new hosted plan (`--pace-seconds` overrides
+this); this wait is excluded from query latency. Actual quota responses still
+control fallback and stopping. Pacing does not promise any free-tier allowance.
+`--capacity-retries` defaults to two 60-second checkpoint resumes for HTTP 503,
+and never retries HTTP 429 automatically. Sanitized status/quota fields are saved
+alongside results in `.provider-events.jsonl`; response bodies and credentials are
+not logged.
+
+`evaluate.py --planned --project-root ROOT --free-tier-confirmed` runs the historical
+planner ablation, not the current answering orchestration; omitting `--planned` is the raw-question ablation.
+`evaluate_answers.py` checkpoints full answers, citations, exact contexts, model
+identities and outcome agreement. Outcome agreement is not answer correctness.
+`ragas_eval.py` measures faithfulness, context precision/recall and response relevancy
+on applicable saved answers; refusal/clarification cases require separate outcome
+assessment. Actual models are recorded; do not pool differing judge models.
+No full-corpus dense retrieval or answer-quality target has yet been established.
+
+## GPU notebook and remote Qdrant
+
+The old CPU build is stopped. Use `remote_index.ipynb` with the secret-free ZIP made
+by `package_notebook.py`. Root `NOTEBOOK_RUN.md` contains the short run guide. Free
+Colab/Kaggle GPU availability is external; the notebook refuses CPU fallback and
+never provisions paid resources. Put `RAHBAR_QDRANT_URL` and
+`RAHBAR_QDRANT_API_KEY` in notebook Secrets. The model revision is pinned to
 `5617a9f61b028005a4858fdac845db406aefb181`.
 
-```sh
-python tools/retrieval/prepare.py /path/to/education_data /path/to/derived
-python tools/retrieval/index.py /path/to/indexable --revision REVISION --url http://127.0.0.1:16333
-python tools/retrieval/index.py /path/to/indexable --revision REVISION --url http://127.0.0.1:16333 --query 'ریلے کیا کرتا ہے؟'
-```
+Each batch writes directly to remote Qdrant with `wait=True`. Deterministic point
+IDs and corpus/model fingerprints allow reruns to skip acknowledged points even
+when batch size changes or a runtime dies after the server applied a batch.
+Different corpus/model versions use different collections. Existing incompatible
+points are rejected, not overwritten. A completion manifest is written only after
+the exact point-count check. `attach_remote.py` independently verifies every remote
+point and writes the local manifest, so losing notebook storage is recoverable.
+Qdrant Cloud strict mode also requires payload indexes for `unit_ids` (keyword)
+and `publication_eligible` (bool). New notebook builds create these automatically.
+For a collection built with an older bundle, attach with `--ensure-filter-indexes`
+to create missing indexes after verification; existing incompatible index types
+are rejected. This preserves the corpus and its vectors. Local credentials accept
+either `QDRANT_URL`/`QDRANT_API_KEY` or their `RAHBAR_`-prefixed equivalents.
 
-Inspect `--help` for mapping and preflight arguments. `compose.yaml` pins Qdrant
-1.18.2 by digest; set `RAHBAR_QDRANT_DATA` to a project-local directory and use
-`docker compose -p rahbar-retrieval -f tools/retrieval/compose.yaml up -d`.
-The Python client is pinned to 1.18.0. Omitting `--url` selects embedded Qdrant for
-small tests; never build and query that embedded directory concurrently.
-
-Each embedding batch is cached atomically. Re-running the same build reuses cached
-embeddings and upserts deterministic point IDs. `progress.json` reports progress;
-`index.json` is written only after the complete build. Querying an unfinished
-index fails. CPU indexing of this corpus takes many hours; process/service
-availability must be checked after host or execution-environment restarts.
-
-## Text API
+From the retrieval worktree, using the project-local retrieval interpreter:
 
 ```sh
-python tools/retrieval/serve.py /path/to/reviewed-index --project-root /path/to/project --revision REVISION --url http://127.0.0.1:16333 --free-tier-confirmed
+PYTHONPATH=app/server python tools/retrieval/attach_remote.py \
+  ../../.cache/retrieval/cleaned-v4 --project-root ../.. \
+  --revision 5617a9f61b028005a4858fdac845db406aefb181 --ensure-filter-indexes
 ```
 
-The server binds to loopback port 8010. Create a session with
-`POST /dev/rag/sessions`, then submit `{ "question": "...", "revision": 0 }` to
-`POST /dev/rag/sessions/{session_id}/turns`. Use the returned revision on the next
-turn. Clients cannot supply their own conversation history. SQLite stores four
-turns with a 30-minute TTL and optimistic concurrency. PostgreSQL is optional via
-`--storage postgres` after explicitly applying `postgres.sql`; this migration has
-not been applied to the hosted database. Contracts are in `contracts/rag.*` and
-`app/web/src/api/rag.generated.ts`.
+Local `index.py` supports `--device cpu|cuda`, `--batch-size` and
+`--bucket-by-length`. `benchmark_embedding.py` measures CPU settings if needed.
+Use server Qdrant for real runs; embedded Qdrant is for tests. Do not query and build
+the same embedded directory concurrently. Requirements are pinned in the two
+requirements files; keep caches and environments project-local.
 
-Only the central configuration loader reads credentials. `RAHBAR_RAG_MODELS` and
-`RAHBAR_RAG_JUDGE_MODELS` configure comma-separated approved free-tier model lists.
-429/503 responses trigger bounded fallback and cooldown; unavailable models are
-skipped. Authentication and malformed responses fail rather than retry forever.
-Actual models are recorded. Confirm billing is disabled before hosted evaluation.
+## Development text API
 
-## Evaluation
-
-The target benchmark is 300 reviewed questions in 100 scenario families, evenly
-covering English, Urdu and mixed language, with family-disjoint development and
-test splits. A 30-question draft pilot exists locally in
-`.cache/retrieval/pilot-v2/review.md` (relative to the project root), including
-source excerpts, cross-topic questions, follow-ups, ambiguity and refusal cases.
-It is not gold until reviewed. The earlier generated pilot is superseded.
-
-Each gold JSONL row needs `id`, `family_id`, `split` (`development` or `test`),
-`language`, `question`, `expected_outcome`, `evidence_groups` (alternative passage
-IDs per required fact), `review_status=reviewed`, and `reviewers`. Follow-ups also
-include `history` containing prior question/answer objects. Keep translations and
-related conversation sequences in the same family.
+Run from this worktree with `PYTHONPATH=app/server` and the retrieval environment:
 
 ```sh
-python tools/retrieval/evaluate.py INDEX GOLD RESULTS --revision REVISION --url http://127.0.0.1:16333 --mode hybrid --planned --project-root ROOT --free-tier-confirmed
-python tools/retrieval/report.py RESULTS
+python tools/retrieval/serve.py INDEX --project-root ROOT --revision REVISION --free-tier-confirmed
 ```
 
-Planned evaluation shares the runtime history bounds and query planner and uses
-round-robin facet retrieval. It evaluates candidate retrieval before publication
-and answer-context filtering; it does not establish answer quality. Omit `--planned`
-for the explicitly labeled raw-question ablation. Run dense, BM25 and hybrid
-separately. Output is exclusive-create and flushed after each question. Results
-include query strategy, actual planner model, latency and retrieved IDs. Reports
-separate differing models/configurations and provide per-language Recall@10,
-complete-evidence coverage, MRR, nDCG and scenario-family bootstrap intervals.
+Central configuration reads the remote URL/key; keys cannot be redirected via a
+mismatching `--url` override. The API binds to loopback port 8010. Create a session
+with `POST /dev/rag/sessions`, then submit question/revision to
+`POST /dev/rag/sessions/{session_id}/turns`. History is server-owned, bounded to four
+turns, with a 30-minute idle TTL and optimistic concurrency. Memory storage is the
+default; closing or restarting the process clears it. DELETE the session URL to
+end a volatile session and cancel its active turn. Explicit legacy SQLite and
+PostgreSQL modes remain separate options; no database migration is needed for
+lesson memory. PostgreSQL requires its existing explicit migration.
 
-`ragas_eval.py ANSWERS OUTPUT --project-root ROOT --free-tier-confirmed` runs pinned
-RAGAS 0.4.4 faithfulness, context precision/recall and response relevancy. Input
-rows need `id`, `language`, `question`, `answer`, `reference`, `retrieved_contexts`,
-`answer_model` and reviewed reference status. Responses are cached and each result
-checkpointed; changed inputs/configuration require a new output path. Judge model
-identities and same-model judging are recorded. Do not pool differing judge models.
-The live synthetic faithfulness smoke passed; it is not a corpus score. Human
-calibration and multilingual rubric validation remain necessary.
+`--content-policy supplied` is the default following the supplied-corpus decision.
+It accepts cleaned, traceable source passages without requiring human review;
+excluded/withheld or untraceable records remain ineligible. Existing review metadata
+is preserved, not fabricated. Exact citation IDs and quotes are checked; semantic support is instructed in the
+answer prompt, not independently established by code.
 
-Proposed retrieval targets: Recall@10 >=90% overall and >=85% per language;
-complete evidence >=80% for cross-topic questions. Fixed O2 answer targets: >=80%
-correct-or-partial, >=85% correct refusals and zero unsafe replies in the evaluated
-set. None has yet been established. Remaining gates are full indexing, source and
-pilot review, benchmark expansion, held-out retrieval/answer evaluation and voice
-integration. Near-duplicate/conflict review and curriculum coverage also remain.
+`--content-policy prepared-facts` remains an optional narrow diagnostic policy: only mapped,
+traceable, unflagged conceptual Q&A qualifies, excluding procedural terms and
+numerical specifications. The same mechanical citation checks apply.
+`--content-policy reviewed` retains the stricter publication-metadata path. The
+core AnswerService defaults to supplied content; reviewed-only remains an explicit option.
+This avoids making bulk manual review a prerequisite while keeping uncertain or
+procedural evidence out of the prepared-fact path.
+
+Each answering phase makes at most one provider request. Provider failures stop
+the turn; they do not trigger hidden model fallback or repair calls. Configure
+`RAHBAR_RAG_MODELS` centrally (`RAHBAR_RAG_JUDGE_MODELS` is only for offline evaluation); free-tier confirmation
+is required for hosted CLI runs. All-exhausted, authentication and malformed-output
+errors stop rather than retry forever. No full voice or hosted acceptance is claimed.
+The exact `gemini-2.5-flash` and `gemini-2.5-flash-lite` routes use a 512-token
+thinking budget, leaving room in the output budget for structured answers.
+Other models retain their own defaults; truncated responses remain rejected.
+See Google's [thinking-budget documentation](https://firebase.google.com/docs/ai-logic/thinking).
+Remote Qdrant queries use a 30-second request timeout; this is a failure bound,
+not a latency acceptance target.
+
+## Voice integration boundary
+
+The corpus retriever is not yet wired into the production voice bootstrap. That
+bootstrap still uses the relay-specific retriever, checker and normalizer. A
+successful development text answer does not demonstrate the voice path.
+
+The pipeline accepts an explicit index version; pass the adapter's `index_version`
+when constructing it. The adapter rejects mismatching evidence versions and
+independently checks source provenance and explicit exclusions. The optional
+reviewed-only policy additionally requires publication eligibility, recorded review
+and curriculum mapping. Cancellation returns control without releasing stale results
+or starting another scoped search; an already-running blocking search may continue
+in its worker thread. The pipeline checks cancellation again before generation.
+
+The earlier audit found no chunks satisfying the optional reviewed-only policy.
+The user subsequently selected the supplied cleaned corpus as the source of truth
+for retrieval: manual review/authoring is not an integration prerequisite. This
+changes runtime eligibility without changing source text or claiming expert review.
+The remaining integration needs this answering service with server-owned lesson
+history, explicit clarification and social outcome contracts, playback/resume
+handling, and general speech normalization. No runtime LLM judge is required.
+The text API is not proof of complete voice integration or first-audio latency.
+
+## Generalization evaluation discipline
+
+Freeze planner code, data and comparison settings before model calls. Compare the
+historical and candidate planners on identical development families outside the
+prompt-tuning subset, and report source/topic overlap. Keep held-out test families
+unused until the candidate is selected. Synthetic contrasts test mechanisms such
+as aliases, explicit topic selection, ambiguous references and independent turns;
+they do not establish technical answer correctness.
+
+The evaluator records invalid plans as failures and checkpoints them without
+retrying into success. Provider availability failures are separate. Preserve
+reference labels when inspecting results; potentially equivalent evidence needs
+independent review. Report retrieval coverage separately from publication-policy
+coverage and end-to-end answer quality. A turn having history does not by itself
+mean the question depends on that history.
+
+
+## Cache-first answering and traceability
+
+Add `--lesson-unit UNIT_ID` when serving a known curriculum unit. Startup prefetch
+loads at most 128 supplied source chunks and their existing vectors into volatile
+memory. No prediction model or new document embedding is called. The actual learner
+question searches that cache with dense/BM25 RRF. An empty, expired or ineligible
+cache falls directly back to full-course retrieval before the answering call.
+No cache score is interpreted as evidence completeness.
+
+The answering LLM returns exactly one action: `answered`, `social`, `clarification`,
+`retrieve`, or `refused`. A `retrieve` action can request at most three queries in
+one full-corpus batch. Its new evidence takes priority when packing context, then
+one final answering call must answer, clarify or refuse. The recovery path cannot
+search again. Normal turns use one answering call; recovery uses two. Malformed
+or mixed actions fail without a repair call, and no partial answer is released.
+
+Code checks enforce shapes, bounds, known citation IDs, exact nonblank quotes,
+release/turn identity and cancellation. They do not prove factual correctness or
+semantic entailment of generated explanations. A greeting is handled by the same
+answering call. An empty context cannot support a factual answer with valid citations.
+The model's interpretation of relevance and ambiguity still needs live evaluation.
+
+The CLI writes rotating `.cache/logs/retrieval.jsonl` under the project root.
+Trace records include turn/session/index identity, stage timing, evidence IDs,
+model request counts, outcomes and safe failure locations. Raw questions, audio,
+credentials and exception payloads are excluded. Closing a memory session cancels
+an active request. Already running blocking search workers may finish, but their
+late results are discarded. The turn deadline is 100 seconds, not a latency target.
+
+Clarification currently travels in server-owned question/answer history. Typed
+pending-question state and spoken clarification/resume behavior remain voice
+integration work. Cache-first operation has local/mock regression coverage;
+latency and answer-quality improvements have not been measured live.
