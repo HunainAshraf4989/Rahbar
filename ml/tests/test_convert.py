@@ -33,6 +33,7 @@ def test_script_tags():
 def test_clean_strips_marks_punctuation_and_fillers():
     assert clean("ہمم اچھا، یار۔ Relay!") == "اچھا یار Relay"
     assert clean("كيا") == clean("کیا")
+    assert clean("don't stop, it’s fine") == "dont stop its fine"  # English words stay whole
 
 
 def test_lexicon_holds_only_urdu_words_of_the_texts_it_is_given():
@@ -49,6 +50,11 @@ def test_spelling_layer_decisions_in_order():
     assert spelling.word("قلمدان") == ["قلمدان"]     # nothing close: unchanged
     assert spelling.stats == Counter(override=1, not_urdu=1, in_lexicon=1, family_fold=1,
                                      fuzzy=1, unresolved=1)
+
+
+def test_latin_words_survive_the_whole_pipeline_unchanged():
+    spelling = UrduSpelling(Counter({"اچھا": 4}))
+    assert convert_text("it's अच्छा battery", spelling, stub) == "its اچھا battery"
 
 
 def test_override_table_is_the_validated_one():

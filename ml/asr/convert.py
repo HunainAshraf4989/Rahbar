@@ -15,6 +15,10 @@ so both can be scored:
 The lexicon is built from the training split only (`split == "train"` in the corpus
 manifest), so no benchmark text reaches it. The tables below are version 1 exactly as
 validated, including three known defects of its family table; they are not tuned here.
+
+Version 1.1 differs from the validated pipeline in one respect: apostrophes are deleted
+instead of turned into spaces, so an English word like "don't" stays one word, as in the
+scorer. The first run split such words, which cost the baseline a few English words.
 """
 
 import argparse
@@ -66,7 +70,7 @@ OVERRIDES = {
     "کیونک": "کیونکہ", "تاک": "تاکہ", "بلک": "بلکہ", "اسکا": "اس کا",
     "کھولکر": "کھول کر", "پڑھکر": "پڑھ کر",
 }
-VERSION = "1"
+VERSION = "1.1"
 
 
 def collapse(text: str) -> str:
@@ -82,6 +86,7 @@ def clean(text: str) -> str:
     text = "".join(FOLD.get(ch, ch) for ch in text)
     text = DIACRITICS.sub("", text)
     text = text.translate(AR_DIGITS).translate(FA_DIGITS)
+    text = text.replace("'", "").replace("’", "")  # as the scorer does: don't stays one word
     text = PUNCT.sub(" ", text)
     return " ".join(t for t in collapse(text).split() if t.lower() not in FILLERS)
 

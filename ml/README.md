@@ -275,7 +275,8 @@ python -m ml.asr.convert --root DATA --name hinglish-trelis-fb --out hinglish-tr
 ```
 
 Aksharamukha writes each Devanagari span in Urdu script and a lexicon layer repairs the
-spelling (version 1 of the team's tables, as validated, defects included). The lexicon is
+spelling (version 1 of the team's tables, as validated, defects included; English words are
+left whole, apostrophes deleted as in the scorer). The lexicon is
 built from the transcripts of the `train` split only, so no benchmark text reaches it.
 The share of the Hinglish model's error that the converter removes is
 (WER before - WER after) / WER before.
