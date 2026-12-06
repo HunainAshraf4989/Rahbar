@@ -187,11 +187,27 @@ Learner voice interactions call the configured STT/TTS providers and may incur t
 normal costs. This launcher uses the existing local session store, without a schema
 migration or remote database writes.
 
-Optionally add `--lesson-unit CORPUS_UNIT_ID` to bind a known corpus unit to the
-prepared lesson's evidence cache. The corpus unit must be mapped deliberately;
-`relay` in the demo lesson is not automatically a corpus unit ID. Without this
-mapping, the first search uses the full corpus. The answer service is bound to the
-prepared lesson ID/content release and the index collection.
+The committed voice launcher still uses an explicit `--lesson-unit CORPUS_UNIT_ID`
+for startup prefetch. Automatic application lifecycle wiring is a separate handoff
+for the application owner; it is not enabled by this Python-backend-only change.
+
+The Python backend exposes `LessonCacheLifecycle` for application integration:
+- `source_units(records, topics, source_hash)` joins normalized source topics and
+  source-file provenance without fuzzy guessing. Multiple matching units share
+  one bounded cache, capped at 128 chunks.
+- Call `acquire(owner)` from the application's event loop when a lesson connection
+  or turn starts; use unique owner IDs. Bind `manager.search` as the answering
+  service's `cached_search`. An unmapped lesson logs and returns no cached hits.
+- Call `release(owner)` when that connection or turn ends. The last owner releases
+  the cache; late results from a released generation are discarded.
+- Await `close()` on application shutdown before closing the shared index client.
+
+While owners remain, refresh starts at 80% of the default 30-minute TTL. A failed
+refresh logs its error type and retries after 30 seconds. Expired or unavailable
+cache evidence returns no hits, allowing AnswerService's full-corpus fallback.
+The cache stores source evidence and existing vectors; it makes no prediction or
+answering-model calls. Shared index-lock contention and live latency remain
+unmeasured. Application session routing and voice playback remain separate work.
 
 A multi-sentence answer is spoken as one bounded utterance (maximum 60 seconds),
 with the union of its validated evidence IDs. Per-sentence citations are checked
@@ -237,8 +253,10 @@ mean the question depends on that history.
 
 ## Cache-first answering and traceability
 
-Add `--lesson-unit UNIT_ID` when serving a known curriculum unit. Startup prefetch
-loads at most 128 supplied source chunks and their existing vectors into volatile
+The cache lifecycle library supports automatic refresh when application owners
+acquire it. The committed voice/text launchers still use `--lesson-unit UNIT_ID`
+for startup-only prefetch until the separate application wiring is applied.
+Both paths load at most 128 supplied source chunks and their existing vectors into volatile
 memory. No prediction model or new document embedding is called. The actual learner
 question searches that cache with dense/BM25 RRF. An empty, expired or ineligible
 cache falls directly back to full-course retrieval before the answering call.

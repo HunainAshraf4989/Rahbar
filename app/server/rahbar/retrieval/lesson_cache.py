@@ -19,10 +19,11 @@ class LessonEvidenceCache:
     Ranking is hybrid RRF, not a confidence/answerability test. An LLM may ask for
     full-corpus evidence even on a cache hit. Empty/expired caches return no hits.
     """
-    def __init__(self, index: Any, unit_id: str, *, max_chunks: int = 128, ttl_seconds: float = 1800):
+    def __init__(self, index: Any, unit_id: str | tuple[str, ...], *, max_chunks: int = 128, ttl_seconds: float = 1800):
         if not unit_id or not 1 <= max_chunks <= 256 or not 0 < ttl_seconds <= 86400:
             raise ValueError('Invalid lesson cache bounds')
         self.index, self.unit_id = index, unit_id
+        self.unit_ids = (unit_id,) if isinstance(unit_id, str) else unit_id
         self.collection, self.revision = index.collection, index.revision
         self.max_chunks, self.ttl_seconds = max_chunks, ttl_seconds
         self.lock = threading.Lock()
@@ -35,7 +36,7 @@ class LessonEvidenceCache:
         if self.index.collection != self.collection or self.index.revision != self.revision:
             raise ValueError('Lesson cache release mismatch')
         selected = {i: row for i, row in enumerate(self.index.records)
-                    if self.unit_id in row.get('unit_ids', []) and supplied_content_eligible(row)}
+                    if set(self.unit_ids).intersection(row.get('unit_ids', [])) and supplied_content_eligible(row)}
         positions = list(selected)[:self.max_chunks]
         if not positions:
             self.clear()
