@@ -85,12 +85,12 @@ class Judge(BaseRagasLLM):
 async def main(args):
     settings = load_retrieval_settings(args.project_root)
     rows = [json.loads(line) for line in args.answers.read_text().splitlines() if line.strip()]
-    if any(row.get('review_status') != 'reviewed' for row in rows):
-        raise ValueError('References must be human-reviewed before RAGAS evaluation')
+    if any(row.get('review_status') != 'reviewed' or not (row.get('reviewers') or row.get('review_reference')) for row in rows):
+        raise ValueError('References require recorded validation before RAGAS evaluation')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     run_identity = hashlib.sha256(json.dumps({
         'input': hashlib.sha256(args.answers.read_bytes()).hexdigest(),
-        'judge_models': settings.judge_models, 'runner_version': 'ragas-v3'
+        'judge_models': settings.judge_models, 'runner_version': 'ragas-v5'
     }, sort_keys=True).encode()).hexdigest()
     manifest = args.output.with_suffix('.manifest.json')
     if manifest.exists() and json.loads(manifest.read_text())['identity'] != run_identity:
@@ -110,6 +110,14 @@ async def main(args):
         with args.output.open('a') as output:
             for row in rows:
                 if row['id'] in finished:
+                    continue
+                if (row.get('actual_outcome', 'answered') != 'answered'
+                        or row.get('expected_outcome', 'answered') != 'answered'):
+                    output.write(json.dumps({'id': row['id'], 'language': row['language'],
+                        'status': 'requires_outcome_review', 'scores': {},
+                        'actual_outcome': row.get('actual_outcome'),
+                        'expected_outcome': row.get('expected_outcome')}) + '\n')
+                    output.flush()
                     continue
                 sample = SingleTurnSample(user_input=row['question'], response=row['answer'],
                                           reference=row['reference'],
