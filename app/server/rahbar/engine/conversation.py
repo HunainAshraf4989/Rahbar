@@ -7,17 +7,29 @@ from time import monotonic
 class LessonConversation:
     turns: list[tuple[str, str]] = field(default_factory=list)
     touched: float = field(default_factory=monotonic)
+    pending_question: str | None = None
+    pending_resume: bool = False
 
     def snapshot(self) -> tuple[tuple[str, str], ...]:
         self.touched = monotonic()
         return tuple(self.turns)
 
-    def delivered(self, question: str, answer: str) -> None:
+    def delivered(self, question: str, answer: str, *, outcome: str = 'answered',
+                  resume_lesson: bool = False) -> None:
         self.turns = [*self.turns, (question, answer)][-4:]
         self.touched = monotonic()
+        if outcome == 'clarification':
+            if self.pending_question is None:
+                self.pending_question = question
+                self.pending_resume = resume_lesson
+        elif outcome != 'social':
+            self.pending_question = None
+            self.pending_resume = False
 
     def clear(self) -> None:
         self.turns.clear()
+        self.pending_question = None
+        self.pending_resume = False
 
 
 class LessonConversations:

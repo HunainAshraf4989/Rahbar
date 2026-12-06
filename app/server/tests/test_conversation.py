@@ -24,3 +24,18 @@ def test_expired_and_restarted_sessions_cannot_recover_history():
     assert not store.get('s','v','l').snapshot()
     assert not old.turns
     assert not LessonConversations().get('s','v','l').snapshot()
+
+
+def test_pending_question_survives_history_eviction_but_not_session_end():
+    store = LessonConversations()
+    conversation = store.get('s', 'release', 'lesson')
+    conversation.delivered('Original question', 'Which component?',
+        outcome='clarification', resume_lesson=True)
+    for i in range(5):
+        conversation.delivered(str(i), 'Which type?', outcome='clarification')
+    assert conversation.snapshot()[0][0] != 'Original question'
+    assert conversation.pending_question == 'Original question' and conversation.pending_resume
+    conversation.delivered('hello', 'Hello!', outcome='social')
+    assert conversation.pending_question == 'Original question'
+    store.end('s')
+    assert conversation.pending_question is None and not conversation.pending_resume

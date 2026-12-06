@@ -1,0 +1,88 @@
+"""Course answering through the voice pipeline's cancellation and playback contracts."""
+
+import base64
+import re
+import unicodedata
+from pathlib import Path
+from time import perf_counter
+
+from pydantic import ValidationError
+
+from rahbar.contracts.models import ApprovedSentence, SpeechText, TeachingContext
+from rahbar.contracts.ports import STTPort, TTSPort, TurnContext
+from rahbar.engine.audio import InputError, pcm_to_wav, validate_wav
+from rahbar.engine.pipeline import Pipeline, TurnResult
+from rahbar.engine.runtime import ProviderError, check_cancelled
+from rahbar.engine.tracing import PipelineLog, TurnTrace
+from rahbar.retrieval.answer import AnswerService
+from rahbar.retrieval.gemini import QuotaExhausted
+
+
+class CoursePipeline(Pipeline):
+    def __init__(self, stt: STTPort, answers: AnswerService, tts: TTSPort, *,
+                 lesson_id: str, content_version: str,
+                 log_path: Path = Path('.cache/logs/pipeline.jsonl')) -> None:
+        self.stt, self.answers, self.tts = stt, answers, tts
+        self.lesson_id, self.content_version = lesson_id, content_version
+        self.index_version = answers.index_version
+        self.observer = None
+        self.log = PipelineLog(log_path)
+
+    async def _run(self, question_input: bytes | str, teaching: TeachingContext,
+                   context: TurnContext, trace: TurnTrace) -> TurnResult:
+        start = perf_counter()
+        providers = []
+        trace.stage('input_validation')
+        if (teaching.lesson_id, teaching.content_version) != (self.lesson_id, self.content_version):
+            raise InputError('Answer service is bound to a different lesson release')
+        if isinstance(question_input, bytes):
+            validate_wav(question_input)
+            trace.stage('stt')
+            transcript = await self.stt.transcribe_file(question_input, context)
+            check_cancelled(context)
+            if not transcript.final or transcript.turn_id != context.turn_id:
+                raise InputError('Invalid final transcript identity')
+            question_input = transcript.text
+            providers.append(transcript.metadata)
+        # Representation normalization only: no linguistic rewriting or inferred intent.
+        question = ' '.join(unicodedata.normalize('NFC', question_input).split())
+        if not 1 <= len(question) <= 2000 or re.search(r'[\u0900-\u097f]', question):
+            raise InputError('Repeat the question in Urdu or English')
+        trace.stage('course_answering')
+        check_cancelled(context)
+        try:
+            answer = await self.answers.answer(question, [dict(question=q, answer=a)
+                for q, a in context.history], context=context)
+        except QuotaExhausted:
+            raise ProviderError('throttled', 'gemini') from None
+        except (RuntimeError, ValueError, ValidationError):
+            # The answering trace retains the failing stage; no provider body is exposed.
+            raise ProviderError('unavailable', 'gemini') from None
+        check_cancelled(context)
+        answering_ms = (perf_counter() - start) * 1000
+        trace.stage('speech_preparation')
+        # One bounded utterance preserves the player's atomic playback/history contract.
+        # ApprovedSentence is a release envelope, not a claim of expert content review.
+        sentence = ApprovedSentence(sentence_id=f'{context.turn_id}-reply',
+            canonical_text=answer.text, evidence_ids=answer.evidence_ids)
+        speech = SpeechText(sentence_id=sentence.sentence_id,
+            text=unicodedata.normalize('NFC', answer.text), normalizer_version='course-speech-v1')
+        pcm = bytearray()
+        sequence = 0
+        trace.stage('tts')
+        async for chunk in self.tts.synthesize(speech, context):
+            check_cancelled(context)
+            if (chunk.sample_rate != 24000 or chunk.audio.sentence_id != speech.sentence_id
+                    or chunk.audio.chunk_sequence != sequence):
+                raise InputError('Invalid synthesized audio contract')
+            sequence += 1
+            pcm.extend(base64.b64decode(chunk.audio.data, validate=True))
+            providers.append(chunk.metadata)
+            if len(pcm) > 24000 * 2 * 60:
+                raise InputError('Reply exceeds maximum duration')
+        if not pcm or len(pcm) % 2:
+            raise InputError('Speech provider returned invalid PCM')
+        check_cancelled(context)
+        return TurnResult(pcm_to_wav(bytes(pcm)), answer.outcome,
+            {'answering': answering_ms, 'total': (perf_counter() - start) * 1000},
+            providers, question, [sentence])

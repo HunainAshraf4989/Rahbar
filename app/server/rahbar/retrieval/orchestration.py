@@ -134,6 +134,7 @@ async def _answer(service: AnswerService, question: str, history: list[dict[str,
         trace.stage('answer_generation')
         schema = Decision if phase == 0 else FinalDecision
         payload = dict(question=question, history=history, retrieval_allowed=phase == 0,
+                       pending_question=context.pending_question,
                        evidence_scope=source, passages=[
                            dict(id=p['passage_id'], text=p['canonical_text']) for p in evidence.values()])
         trace.write('model.request', answering_call=phase + 1)

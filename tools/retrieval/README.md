@@ -4,7 +4,8 @@ BGE-M3 dense retrieval, BM25 and reciprocal rank fusion share a Qdrant index.
 The experimental text API searches lesson evidence first when a cache is bound,
 then uses one answering call with one optional full-corpus recovery. It checks
 citation integrity without a separate planner, classifier or LLM judge.
-The main voice pipeline is not connected to this engine yet.
+The local lecture player can use this engine through `serve_voice.py`; the older
+relay-only bootstrap remains available separately.
 
 ## Current corpus
 
@@ -157,28 +158,65 @@ See Google's [thinking-budget documentation](https://firebase.google.com/docs/ai
 Remote Qdrant queries use a 30-second request timeout; this is a failure bound,
 not a latency acceptance target.
 
-## Voice integration boundary
+## Local voice integration
 
-The corpus retriever is not yet wired into the production voice bootstrap. That
-bootstrap still uses the relay-specific retriever, checker and normalizer. A
-successful development text answer does not demonstrate the voice path.
+`serve_voice.py` connects the course AnswerService to the existing lecture HTTP and
+WebSocket endpoints. Both typed and spoken questions use the same answering loop.
+It uses the supplied-content policy and makes no separate planning or checking LLM
+call. Normal turns use one answering inference; recovery uses at most two.
 
-The pipeline accepts an explicit index version; pass the adapter's `index_version`
-when constructing it. The adapter rejects mismatching evidence versions and
-independently checks source provenance and explicit exclusions. The optional
-reviewed-only policy additionally requires publication eligibility, recorded review
-and curriculum mapping. Cancellation returns control without releasing stale results
-or starting another scoped search; an already-running blocking search may continue
-in its worker thread. The pipeline checks cancellation again before generation.
+From the retrieval worktree, with the existing prepared relay lesson and model cache:
 
-The earlier audit found no chunks satisfying the optional reviewed-only policy.
-The user subsequently selected the supplied cleaned corpus as the source of truth
-for retrieval: manual review/authoring is not an integration prerequisite. This
-changes runtime eligibility without changing source text or claiming expert review.
-The remaining integration needs this answering service with server-owned lesson
-history, explicit clarification and social outcome contracts, playback/resume
-handling, and general speech normalization. No runtime LLM judge is required.
-The text API is not proof of complete voice integration or first-audio latency.
+```bash
+PYTHONPATH=app/server \
+HF_HOME=/home/hunain/Rahbar/.cache/retrieval/huggingface \
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+RAHBAR_RAG_MODELS=gemini-3.5-flash-lite \
+/home/hunain/Rahbar/.cache/retrieval/venv/bin/python tools/retrieval/serve_voice.py \
+  /home/hunain/Rahbar/.cache/retrieval/cleaned-v4 \
+  --project-root /home/hunain/Rahbar \
+  --lecture-directory /home/hunain/Rahbar/.cache/relay-lecture \
+  --revision 5617a9f61b028005a4858fdac845db406aefb181 \
+  --free-tier-confirmed
+```
+
+The existing web player proxies `/dev` to this service on port 8000. Configure
+speech and retrieval credentials through the central `.env`/`.env.local` loaders.
+Starting the server does not synthesize narration; use the existing prepared lesson.
+Learner voice interactions call the configured STT/TTS providers and may incur their
+normal costs. This launcher uses the existing local session store, without a schema
+migration or remote database writes.
+
+Optionally add `--lesson-unit CORPUS_UNIT_ID` to bind a known corpus unit to the
+prepared lesson's evidence cache. The corpus unit must be mapped deliberately;
+`relay` in the demo lesson is not automatically a corpus unit ID. Without this
+mapping, the first search uses the full corpus. The answer service is bound to the
+prepared lesson ID/content release and the index collection.
+
+A multi-sentence answer is spoken as one bounded utterance (maximum 60 seconds),
+with the union of its validated evidence IDs. Per-sentence citations are checked
+before synthesis. The player records history only after playback starts and ends;
+interrupted or failed replies are not added. Source quotes are not read aloud.
+Normalization is limited to Unicode NFC/whitespace; technical pronunciation,
+unit expansion and incremental first-audio streaming remain future work.
+
+Clarification is a distinct event outcome and does not resume the lesson. Its
+original question and resume intent remain in volatile session memory even when
+older conversation turns leave the bounded history window. A follow-up receives
+that pending question plus delivered history. A completed answer/refusal clears
+it; a social reply retains it. Explicit pause disables pending automatic resume.
+Questions asked while already paused stay paused after their answers, including
+spoken questions. Cancellation fences model results and speech playback.
+
+The legacy `ApprovedSentence` event name means released for playback here; it does
+not claim expert review or semantic entailment. No bulk expert review/authoring is
+required for supplied corpus retrieval. Citation integrity remains a mechanical
+check, with factual support instructed in the answer prompt.
+
+Regression coverage exercises the actual WebSocket session flow and HTTP model/
+speech adapters with mocked providers. This establishes integration behavior,
+not live voice quality, latency, or production readiness. The gateway still hosts
+the existing prepared relay lesson; general lesson selection is subsequent work.
 
 ## Generalization evaluation discipline
 
@@ -226,7 +264,7 @@ credentials and exception payloads are excluded. Closing a memory session cancel
 an active request. Already running blocking search workers may finish, but their
 late results are discarded. The turn deadline is 100 seconds, not a latency target.
 
-Clarification currently travels in server-owned question/answer history. Typed
-pending-question state and spoken clarification/resume behavior remain voice
-integration work. Cache-first operation has local/mock regression coverage;
-latency and answer-quality improvements have not been measured live.
+Clarification uses server-owned history and volatile pending-question state in the
+voice path. Both pipeline and retrieval logs share session/turn/generation identity.
+Cache-first operation has local/mock regression coverage; latency and answer-quality
+improvements have not been measured live.

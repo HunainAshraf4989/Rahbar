@@ -274,12 +274,16 @@ def test_malformed_audio_does_not_reach_provider(prepared):
     assert not calls
 
 
-def test_repeated_speech_starts_and_interrupted_answer(prepared):
+@pytest.mark.parametrize('playing', [False, True])
+def test_repeated_speech_starts_and_interrupted_answer(prepared, playing):
     pipeline, lesson, directory, calls, _ = prepared
     with TestClient(create_app(pipeline, lecture_directory=directory)) as client:
         sid = session(client)
         with client.websocket_connect(f"/dev/lecture/sessions/{sid}/events") as ws:
             player = Player(ws)
+            if playing:
+                player.send('lesson.control', dict(action='play', sentence_id=None))
+                player.ack(player.audio()[-1], 'playback.started')
             player.send("speech.start", {"playback_sentence_id": None}, turn_id="first")
             player.question("latest")
             first = player.read()
@@ -296,7 +300,11 @@ def test_repeated_speech_starts_and_interrupted_answer(prepared):
             assert player.read()["payload"]["code"] == "stale_generation"
             player.ack(replacement, "playback.started")
             player.ack(replacement)
-            assert player.audio()[-1]["payload"]["sentence_id"] == lesson.sentences[0].sentence_id
+            if playing:
+                assert player.audio()[-1]["payload"]["sentence_id"] == lesson.sentences[0].sentence_id
+            else:
+                state = player.read()
+                assert state['type'] == 'session.state' and state['payload']['paused']
     assert len(calls) == 6  # no provider request for the superseded first speech start
 
 

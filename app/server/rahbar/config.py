@@ -57,7 +57,7 @@ class Settings:
 
 
 def load_settings(env_file: Path = Path(".env")) -> Settings:
-    values = {**dotenv_values(env_file), **os.environ}
+    values = {**dotenv_values(env_file), **dotenv_values(env_file.parent / '.env.local'), **os.environ}
     key = values.get("RAHBAR_ELEVENLABS_API_KEY") or values.get("ELEVENLABS_API_KEY")
     voice = values.get("RAHBAR_ELEVENLABS_VOICE_ID") or values.get("ELEVENLABS_VOICE_ID") or "JBFqnCBsd6RMkjVDRZzb"
     if not key or not key.strip():
