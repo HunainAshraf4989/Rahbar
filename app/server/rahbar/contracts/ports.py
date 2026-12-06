@@ -29,6 +29,8 @@ class TurnContext:
     generation: int
     connection_epoch: str
     cancelled: Event
+    history: tuple[tuple[str, str], ...] = ()
+    pending_question: str | None = None
 
 
 class STTPort(Protocol):

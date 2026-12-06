@@ -27,6 +27,7 @@ from rahbar.contracts.models import (
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.audio import InputError, pcm_to_wav
 from rahbar.engine.bake import cached_pcm
+from rahbar.engine.conversation import LessonConversation
 from rahbar.engine.pipeline import Pipeline
 from rahbar.engine.runtime import ProviderError
 
@@ -76,13 +77,17 @@ class PlaybackTicket:
     resume_lesson: bool = True
     started: bool = False
     sent: bool = False
+    conversation_turn: tuple[str, str] | None = None
+    outcome: str = 'answered'
 
 
 class LectureConnection:
     def __init__(self, socket: WebSocket, state: SessionState, store: SessionStore,
-                 lesson: PreparedLesson, directory: Path, pipeline: Pipeline) -> None:
+                 lesson: PreparedLesson, directory: Path, pipeline: Pipeline,
+                 conversation: LessonConversation | None = None) -> None:
         self.socket, self.state, self.store = socket, state, store
         self.lesson, self.directory, self.pipeline = lesson, directory, pipeline
+        self.conversation = conversation if conversation is not None else LessonConversation()
         self.context: TurnContext | None = None
         self.task: asyncio.Task[None] | None = None
         self.ticket: PlaybackTicket | None = None
@@ -90,6 +95,7 @@ class LectureConnection:
         self.input_stream: str | None = None
         self.input_chunks = 0
         self.listening = False
+        self.resume_after_answer = False
         self.sequence = 0
         self.client_sequence = -1
         self.event_ids: set[str] = set()
@@ -166,7 +172,8 @@ class LectureConnection:
         self.cancel()
         await self.save(generation=self.state.generation + 1, paused=listening)
         self.context = TurnContext(self.state.session_id, turn_id, self.state.generation,
-                                   self.state.connection_epoch, asyncio.Event())
+                                   self.state.connection_epoch, asyncio.Event(), self.conversation.snapshot(),
+                                   self.conversation.pending_question)
         self.listening = listening
         await self.emit("turn.started", {}, self.context)
         return self.context
@@ -195,10 +202,12 @@ class LectureConnection:
                 await self.error("lecture_audio_unavailable")
 
     async def audio(self, sentence: ApprovedSentence, pcm: bytes,
-                    kind: str, context: TurnContext, *, resume_lesson: bool = True) -> None:
+                    kind: str, context: TurnContext, *, resume_lesson: bool = True,
+                    conversation_turn: tuple[str, str] | None = None, outcome: str = 'answered') -> None:
         if context is not self.context or context.cancelled.is_set():
             return
-        ticket = PlaybackTicket(sentence.sentence_id, uuid4().hex, kind, resume_lesson)
+        ticket = PlaybackTicket(sentence.sentence_id, uuid4().hex, kind, resume_lesson,
+                                conversation_turn=conversation_turn, outcome=outcome)
         self.ticket = ticket
         public = ApprovedSentence.model_validate(sentence.model_dump(exclude={"audio"}))
         if not self.state.capabilities.visuals:
@@ -240,7 +249,9 @@ class LectureConnection:
                 target = next((segment.visual_target for segment in self.lesson.sentences
                                if segment.evidence_ids == sentence.evidence_ids), None)
                 sentence = sentence.model_copy(update={"visual_target": target})
-            await self.audio(sentence, pcm, "answer", context, resume_lesson=resume_lesson)
+            await self.audio(sentence, pcm, "answer", context, resume_lesson=resume_lesson,
+                             conversation_turn=(result.transcript, sentence.canonical_text),
+                             outcome=result.outcome)
             await self.emit("turn.completed", dict(outcome=result.outcome,
                 restart_sentence_id=self.state.cursor.restart_sentence_id), context)
         except (InputError, ProviderError, TimeoutError) as exc:
@@ -287,8 +298,13 @@ class LectureConnection:
                 await self.error("session_limit")
                 await self.socket.close(code=1008)
                 return
-            resume_lesson = not self.state.paused
+            answering = self.state.paused and self.context is not None and not self.context.cancelled.is_set() and (
+                self.listening or (self.task is not None and not self.task.done())
+                or (self.ticket is not None and self.ticket.kind == 'answer'))
+            resume_lesson = (self.conversation.pending_resume if self.conversation.pending_question
+                             else self.resume_after_answer if answering else not self.state.paused)
             question_context = await self.start(event["turn_id"], listening=True)
+            self.resume_after_answer = resume_lesson
             if text is not None:
                 self.listening = False
                 self.task = asyncio.create_task(
@@ -302,6 +318,7 @@ class LectureConnection:
         if kind == "lesson.control":
             action = payload["action"]
             if action == "pause":
+                self.conversation.pending_resume = False
                 self.cancel()
                 await self.save(paused=True)
                 await self.snapshot()
@@ -344,7 +361,8 @@ class LectureConnection:
             self.listening = False
             audio = pcm_to_wav(bytes(self.input), 16000)
             self.input.clear()
-            self.task = asyncio.create_task(self.answer(audio, context))
+            self.task = asyncio.create_task(self.answer(audio, context,
+                resume_lesson=self.resume_after_answer))
         elif kind.startswith("playback."):
             ticket = self.ticket
             if (ticket is None or payload["sentence_id"] != ticket.sentence_id
@@ -365,6 +383,9 @@ class LectureConnection:
                         "visual_context": (sentence.visual_target
                                            if self.state.capabilities.visuals else None)}))
             elif ticket.started and ticket.sent:
+                if ticket.conversation_turn is not None:
+                    self.conversation.delivered(*ticket.conversation_turn,
+                        outcome=ticket.outcome, resume_lesson=ticket.resume_lesson)
                 self.ticket = None
                 if ticket.kind == "lesson":
                     index = next(i for i, s in enumerate(self.lesson.sentences)
@@ -375,7 +396,8 @@ class LectureConnection:
                         "last_completed_sentence_id": ticket.sentence_id,
                         "restart_sentence_id": following,
                         "revision": self.state.cursor.revision + 1}))
-                if ticket.resume_lesson:
+                if ticket.resume_lesson and ticket.outcome != 'clarification' and not (
+                        ticket.outcome == 'social' and self.conversation.pending_question):
                     await self.play()
                 else:
                     await self.snapshot()

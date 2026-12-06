@@ -27,7 +27,8 @@ logger = logging.getLogger("rahbar.turns")
 
 def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = None,
                lecture_directory: Path | None = None,
-               storage_settings: SupabaseSettings | None = None) -> FastAPI:
+               storage_settings: SupabaseSettings | None = None,
+               teaching_context: TeachingContext | None = None) -> FastAPI:
     root = project_root or Path.cwd()
     directory = lecture_directory or root / ".cache/relay-lecture"
 
@@ -55,8 +56,8 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
             app.state.storage_backend = "supabase" if store is not None else "sqlite"
             if pipeline is not None:
                 app.state.pipeline = pipeline
-                app.state.answer_mode = "dummy"
-                app.state.teaching = TeachingContext(course_id="dummy", content_version="dummy-v1",
+                app.state.answer_mode = "course" if teaching_context is not None else "dummy"
+                app.state.teaching = teaching_context or TeachingContext(course_id="dummy", content_version="dummy-v1",
                                                     unit_id="dummy", lesson_id="dummy", mode="tutor")
                 await asyncio.to_thread(prepare_gateway, app, content_root, content_directory, store)
                 yield

@@ -104,7 +104,7 @@ class Playback(Model):
 
 
 class TurnCompleted(Model):
-    outcome: Literal["answered", "refused", "cancelled", "failed"]
+    outcome: Literal["answered", "social", "clarification", "refused", "cancelled", "failed"]
     restart_sentence_id: ID | None = None
 
 

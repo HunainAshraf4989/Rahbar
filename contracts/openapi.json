@@ -5784,6 +5784,8 @@
           "outcome": {
             "enum": [
               "answered",
+              "social",
+              "clarification",
               "refused",
               "cancelled",
               "failed"
