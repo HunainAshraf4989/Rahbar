@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,6 +13,27 @@ import httpx
 
 class QuotaExhausted(RuntimeError):
     pass
+
+
+def generation_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Avoid Gemini's nested bounded-array state explosion; validate bounds locally."""
+    result = deepcopy(schema)
+
+    def visit(node: Any) -> None:
+        if not isinstance(node, dict):
+            return
+        node.pop('maxItems', None)
+        for key in ('properties', '$defs'):
+            for child in node.get(key, {}).values():
+                visit(child)
+        for key in ('items', 'additionalProperties'):
+            visit(node.get(key))
+        for key in ('anyOf', 'oneOf', 'allOf', 'prefixItems'):
+            for child in node.get(key, []):
+                visit(child)
+
+    visit(result)
+    return result
 
 
 @dataclass(frozen=True)
@@ -59,7 +81,8 @@ class GeminiRouter:
                                   # thinking to exhaust the shared output-token budget.
                                   **({'thinkingConfig': {'thinkingBudget': 512}}
                                      if model in {'gemini-2.5-flash', 'gemini-2.5-flash-lite'} else {}),
-                                  **({'responseJsonSchema': schema} if schema is not None else {})}}, timeout=45)
+                                  **({'responseJsonSchema': generation_schema(schema)}
+                                     if schema is not None else {})}}, timeout=45)
                 except httpx.RequestError:
                     raise RuntimeError('Gemini transport failure') from None
                 if response.status_code == 404:

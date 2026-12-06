@@ -92,3 +92,27 @@ def test_answering_phase_never_hides_a_second_provider_attempt(status):
                 await router.generate_once('instruction',{}, {})
     asyncio.run(run())
     assert len(called) == 1
+
+
+def test_answer_schema_keeps_bounds_locally_without_nested_provider_array_limits():
+    import json
+
+    from pydantic import ValidationError
+    from rahbar.retrieval.orchestration import Decision
+
+    schema = Decision.model_json_schema()
+    async def run():
+        def handle(request):
+            wire = json.loads(request.content)['generationConfig']['responseJsonSchema']
+            assert 'maxItems' not in wire['properties']['sentences']
+            assert 'maxItems' not in wire['$defs']['Sentence']['properties']['citations']
+            assert wire['$defs']['Sentence']['properties']['citations']['minItems'] == 1
+            assert wire['additionalProperties'] is False
+            return httpx.Response(200, json={'candidates': [{'finishReason': 'STOP',
+                'content': {'parts': [{'text': '{"outcome":"refused"}'}]}}]})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            await GeminiRouter(client, 'secret', ['available']).generate_once('', {}, schema)
+    asyncio.run(run())
+    assert schema['properties']['sentences']['maxItems'] == 12
+    with pytest.raises(ValidationError):
+        Decision.model_validate({'outcome': 'retrieve', 'queries': ['q'] * 4})
