@@ -36,7 +36,7 @@ class HybridIndex:
         fingerprint = hashlib.sha256((directory / 'passages.jsonl').read_bytes()).hexdigest()
         self.collection = collection_name(fingerprint, model_revision)
 
-    def build(self, batch_size: int = 8) -> None:
+    def build(self, batch_size: int = 8, *, bucket_by_length: bool = False) -> None:
         started = perf_counter()
         if batch_size < 1:
             raise ValueError("Batch size must be positive")
@@ -45,8 +45,12 @@ class HybridIndex:
                 size=1024, distance=models.Distance.COSINE))
         cache = self.directory / 'embeddings'
         cache.mkdir(exist_ok=True)
-        for start in range(0, len(self.records), batch_size):
-            batch = self.records[start:start + batch_size]
+        order = list(range(len(self.records)))
+        if bucket_by_length:
+            order.sort(key=lambda i: len(self.records[i]['canonical_text']))
+        for start in range(0, len(order), batch_size):
+            positions = order[start:start + batch_size]
+            batch = [self.records[i] for i in positions]
             texts = [r['canonical_text'] for r in batch]
             key = hashlib.sha256(json.dumps([self.revision, texts]).encode()).hexdigest()
             target = cache / (key + '.npy')
@@ -63,15 +67,18 @@ class HybridIndex:
                     np.save(handle, vectors, allow_pickle=False)
                 temporary.replace(target)
             self.client.upsert(self.collection, points=[models.PointStruct(
-                id=start+i, vector=vector.tolist(), payload={'passage_id': record['passage_id'],
+                id=positions[i], vector=vector.tolist(), payload={'passage_id': record['passage_id'],
                     'unit_ids': record.get('unit_ids', []),
                     'publication_eligible': bool(record.get('publication_eligible', False))})
                 for i, (record, vector) in enumerate(zip(batch, vectors, strict=True))])
             progress = {'completed': start + len(batch), 'total': len(self.records),
-                        'elapsed_seconds': perf_counter() - started, 'collection': self.collection}
+                        'elapsed_seconds': perf_counter() - started, 'collection': self.collection,
+                        'batch_size': batch_size, 'bucket_by_length': bucket_by_length}
             pending = self.directory / 'progress.pending.json'
             pending.write_text(json.dumps(progress))
             pending.replace(self.directory / 'progress.json')
+        if self.client.count(self.collection, exact=True).count != len(self.records):
+            raise ValueError('Collection count mismatch; incomplete index cannot be published')
         temporary_manifest = self.directory / 'index.pending.json'
         temporary_manifest.write_text(json.dumps({
             'collection': self.collection, 'model': 'BAAI/bge-m3', 'revision': self.revision,
