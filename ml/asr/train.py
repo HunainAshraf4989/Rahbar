@@ -43,7 +43,8 @@ from ml.eval.text import normalise
 
 MAX_LABEL_TOKENS = 448  # Whisper's decoder length
 # Arguments that must not change when a run is resumed.
-FIXED = ("base", "method", "lora_r", "lora_scope", "language", "subsets", "train_split",
+FIXED = ("base", "method", "lora_r", "lora_alpha", "lora_scope", "lr_scheduler", "language",
+         "subsets", "train_split",
          "labels", "train_hours", "whole_clips_only", "max_steps", "batch_size", "grad_accum",
          "lr", "warmup_steps", "eval_steps", "eval_clips", "seed", "gradient_checkpointing")
 
@@ -146,8 +147,8 @@ def build_model(args: argparse.Namespace) -> WhisperForConditionalGeneration:
 
         layers = "q_proj|k_proj|v_proj|out_proj|fc1|fc2"
         where = ".*decoder.*" if args.lora_scope == "decoder" else ".*"
-        config = LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.05,
-                            target_modules=f"{where}({layers})")
+        config = LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha or 2 * args.lora_r,
+                            lora_dropout=0.05, target_modules=f"{where}({layers})")
         model = get_peft_model(model, config)
         model.print_trainable_parameters()
     return model
@@ -241,6 +242,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--method", choices=["full", "lora"], default="full")
     p.add_argument("--lora-r", type=int, default=32)
+    p.add_argument("--lora-alpha", type=int, help="LoRA scaling numerator (default: 2 x rank)")
     p.add_argument("--lora-scope", choices=["all", "decoder"], default="all",
                    help="'decoder' leaves the encoder untouched: faster, less memory")
     p.add_argument("--language", default="ur", help="Whisper language token used for every clip")
@@ -256,6 +258,8 @@ def main() -> None:
     p.add_argument("--grad-accum", type=int, default=1)
     p.add_argument("--lr", type=float, help="default 1e-5 for full, 1e-4 for lora")
     p.add_argument("--warmup-steps", type=int, default=500)
+    p.add_argument("--lr-scheduler", choices=["linear", "cosine"], default="linear",
+                   help="decay after warm-up (default linear, as in every run so far)")
     p.add_argument("--eval-steps", type=int, default=500)
     p.add_argument("--eval-clips", type=int, default=600)
     p.add_argument("--eval-batch-size", type=int, default=16)
@@ -312,7 +316,7 @@ def main() -> None:
         gradient_accumulation_steps=args.grad_accum,
         learning_rate=lr,
         warmup_steps=args.warmup_steps,
-        lr_scheduler_type="linear",
+        lr_scheduler_type=args.lr_scheduler,
         weight_decay=0.0,
         fp16=use_gpu,
         eval_strategy="steps",
