@@ -37,7 +37,7 @@ def chunks(text: str, limit: int = 150) -> list[str]:
     return result
 
 
-def prepare(root: Path, output: Path) -> dict[str, Any]:
+def prepare(root: Path, output: Path, *, whole_records: bool = False) -> dict[str, Any]:
     root, output = root.resolve(), output.resolve()
     if output == root or root in output.parents:
         raise ValueError("Output must be outside the read-only corpus")
@@ -52,7 +52,7 @@ def prepare(root: Path, output: Path) -> dict[str, Any]:
         if "%PDF-" in text or "\x00" in text or "endstream" in text:
             quarantine.append({"location": location, "reason": "binary_text"})
             return
-        for index, chunk in enumerate(chunks(normalize(text))):
+        for index, chunk in enumerate([normalize(text)] if whole_records else chunks(normalize(text))):
             identity = digest(chunk)
             passage = passages.setdefault(identity, {
                 "passage_id": identity, "canonical_text": chunk, "review_status": "draft",
@@ -117,7 +117,7 @@ def prepare(root: Path, output: Path) -> dict[str, Any]:
                           ("passages", list(passages.values()))]:
         (output / f"{name}.jsonl").write_text("".join(
             json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in records))
-    manifest = {"transform_version": VERSION, "files": len(inventory),
+    manifest = {"transform_version": "corpus-v3-whole" if whole_records else VERSION, "files": len(inventory),
                 "passages": len(passages), "quarantined": len(quarantine),
                 "reviewed": 0, "release_status": "experimental",
                 "artifacts": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
