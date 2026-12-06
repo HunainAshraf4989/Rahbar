@@ -24,7 +24,7 @@ import numpy as np
 from ml.asr.data import read_jsonl
 from ml.eval.metrics import COUNTS, clip_counts, paired_difference, summarise
 from ml.eval.sanity import checks, warnings
-from ml.eval.text import NORMALISER_VERSION, VERSIONS, normalise
+from ml.eval.text import NORMALISER_VERSION, VERSIONS, normalise, romanise
 
 SHOWN = ("wer", "ins_rate", "cer", "ur_wer", "en_wer", "pier", "en_script_kept", "en_exact",
          "latin_share", "devanagari_share")
@@ -55,6 +55,9 @@ def main() -> None:
                    help="score only clips on which no listed system loops or runs over")
     p.add_argument("--normaliser", choices=VERSIONS, default=NORMALISER_VERSION,
                    help="text normaliser version (default: the current one)")
+    p.add_argument("--romanised", action="store_true",
+                   help="also report rom_cer, the character error rate after writing both texts "
+                        "in Latin letters with uroman (a script-lenient sensitivity measure)")
     p.add_argument("--out", type=Path, help="results file (default DATA/results/<split>.json)")
     args = p.parse_args()
 
@@ -84,7 +87,8 @@ def main() -> None:
         print(f"WARNING: scoring {len(scored)} of {len(rows)} clips; "
               "the rest lack a hypothesis from at least one system")
 
-    results = {"split": args.split, "normaliser": args.normaliser,
+    shown = SHOWN + (("rom_cer",) if args.romanised else ())
+    results = {"split": args.split, "normaliser": args.normaliser, "romanised": args.romanised,
                "max_seconds": args.max_seconds, "common_clean": args.common_clean,
                "settings": settings, "subsets": {}}
     for subset in sorted({r["subset"] for r in scored}):
@@ -101,7 +105,8 @@ def main() -> None:
         groups = [r["group"] for r in part]
         references = [r["text"] for r in part]
         counts = {s: clip_counts(references, [hyps[s][r["id"]]["text"] for r in part],
-                                 args.normaliser) for s in args.systems}
+                                 args.normaliser, romanise if args.romanised else None)
+                  for s in args.systems}
         entry = {"clips": len(part), "systems": {}, "warnings": {}}
         print(f"\n{subset}: {len(part)} clips, {sum(r['duration'] for r in part) / 3600:.2f} h")
         first = counts[args.systems[0]].sum(axis=0)  # reference-side counts: the same for every system
@@ -110,12 +115,12 @@ def main() -> None:
         print(f"PIER scores {entry['pier_clips']['pier_clips']} clips; left out: "
               f"{entry['pier_clips']['no_english_clips']} with no English word, "
               f"{entry['pier_clips']['all_english_clips']} made only of English words")
-        print("| system | " + " | ".join(SHOWN) + " |")
-        print("|---|" + "---|" * len(SHOWN))
+        print("| system | " + " | ".join(shown) + " |")
+        print("|---|" + "---|" * len(shown))
         for system in args.systems:
             summary = summarise(counts[system], groups, args.samples)
             entry["systems"][system] = summary
-            print(f"| {system} | " + " | ".join(cell(summary[m]) for m in SHOWN) + " |")
+            print(f"| {system} | " + " | ".join(cell(summary[m]) for m in shown) + " |")
         print("| system | loops | reached cap | over 3x reference | empty |")
         print("|---|---|---|---|---|")
         entry["output_checks"] = {}
@@ -135,9 +140,12 @@ def main() -> None:
                     diff = paired_difference(counts[system], counts[args.baseline], groups,
                                              args.samples)
                     entry["difference_from_" + args.baseline][system] = diff
-                    w = diff["wer"]
-                    print(f"{system} minus {args.baseline}, WER: {100 * w['value']:+.1f} points "
-                          f"({100 * w['low']:+.1f} to {100 * w['high']:+.1f})")
+                    for metric in ("wer", "pier"):
+                        d = diff[metric]
+                        if d["value"] == d["value"]:
+                            print(f"{system} minus {args.baseline}, {metric.upper()}: "
+                                  f"{100 * d['value']:+.1f} points "
+                                  f"({100 * d['low']:+.1f} to {100 * d['high']:+.1f})")
         results["subsets"][subset] = entry
     out = args.out or args.root / "results" / f"{args.split}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

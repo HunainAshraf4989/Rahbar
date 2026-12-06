@@ -3,7 +3,7 @@ import pytest
 
 from ml.eval.metrics import COUNTS, clip_counts, paired_difference, rates, summarise
 from ml.eval.pier import pier_clip
-from ml.eval.text import VERSIONS, WORD_VARIANTS, normalise, script
+from ml.eval.text import VERSIONS, WORD_VARIANTS, normalise, romanise, script
 
 
 def one(reference: str, hypothesis: str) -> dict[str, int]:
@@ -144,6 +144,16 @@ def test_pier_leaves_out_clips_without_a_mix():
     counts = clip_counts(["یہ بات ہے", "یہ relay ہے"], ["یہ بات ہے", "یہ ہے"])
     assert rates(counts.sum(axis=0))["pier"] == pytest.approx(1.0)       # only the second clip counts
     assert dict(zip(COUNTS, counts.sum(axis=0).tolist()))["no_english_clips"] == 1
+
+
+def test_romanised_cer_is_more_lenient_about_script():
+    pytest.importorskip("uroman")
+    reference, urdu_script = ["یہ relay ہے"], ["یہ ریلے ہے"]
+    plain = rates(clip_counts(reference, urdu_script).sum(axis=0))
+    roman = rates(clip_counts(reference, urdu_script, romanise=romanise).sum(axis=0))
+    assert 0 < roman["rom_cer"] < plain["cer"]
+    assert rates(clip_counts(reference, reference, romanise=romanise).sum(axis=0))["rom_cer"] == 0
+    assert "rom_cer" not in plain  # not computed unless asked for
 
 
 def test_rates_are_micro_averaged():

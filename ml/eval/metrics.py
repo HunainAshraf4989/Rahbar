@@ -28,16 +28,25 @@ COUNTS = (
     "hyp_words", "hyp_latin", "hyp_devanagari",
     "substitutions", "deletions", "insertions",
     "pier_ref", "pier_errors", "pier_clips", "no_english_clips", "all_english_clips",
+    "rom_ref_chars", "rom_char_errors",
 )
 
 
 def clip_counts(references: Sequence[str], hypotheses: Sequence[str],
-                version: str = NORMALISER_VERSION) -> np.ndarray:
-    """Return one row of COUNTS per clip. References must be non-empty after normalising."""
+                version: str = NORMALISER_VERSION, romanise=None) -> np.ndarray:
+    """Return one row of COUNTS per clip. References must be non-empty after normalising.
+
+    With `romanise` (a function from text to Latin-letter text) the romanised character
+    errors are counted too; otherwise those two counts stay zero.
+    """
     refs = [normalise(r, version) for r in references]
     hyps = [normalise(h, version) for h in hypotheses]
     if not all(refs):
         raise ValueError("empty reference after normalisation")
+    roman = None
+    if romanise is not None:
+        roman = jiwer.process_characters([romanise(r) or r for r in refs],
+                                         [romanise(h) if h else "" for h in hyps])
     words = jiwer.process_words(refs, hyps)
     chars = jiwer.process_characters(refs, hyps)
     rows = np.zeros((len(refs), len(COUNTS)), dtype=np.int64)
@@ -91,6 +100,13 @@ def clip_counts(references: Sequence[str], hypotheses: Sequence[str],
             for a in chars.alignments[i]
             if a.type != "equal"
         )
+        if roman is not None:
+            c["rom_ref_chars"] = len(roman.references[i])
+            c["rom_char_errors"] = sum(
+                max(a.ref_end_idx - a.ref_start_idx, a.hyp_end_idx - a.hyp_start_idx)
+                for a in roman.alignments[i]
+                if a.type != "equal"
+            )
         rows[i] = [c[k] for k in COUNTS]
     return rows
 
@@ -102,7 +118,7 @@ def _ratio(num: np.ndarray, den: np.ndarray) -> np.ndarray:
 def rates(total: np.ndarray) -> dict[str, np.ndarray]:
     """Turn summed COUNTS (last axis) into the reported rates."""
     t = {k: total[..., i].astype(float) for i, k in enumerate(COUNTS)}
-    return {
+    out = {
         "wer": _ratio(t["word_errors"], t["ref_words"]),
         "cer": _ratio(t["char_errors"], t["ref_chars"]),
         "en_wer": _ratio(t["en_errors"], t["en_ref"]),
@@ -116,6 +132,9 @@ def rates(total: np.ndarray) -> dict[str, np.ndarray]:
         "del_rate": _ratio(t["deletions"], t["ref_words"]),
         "ins_rate": _ratio(t["insertions"], t["ref_words"]),
     }
+    if t["rom_ref_chars"].any():  # only when the romanised counts were computed
+        out["rom_cer"] = _ratio(t["rom_char_errors"], t["rom_ref_chars"])
+    return out
 
 
 def _interval(values: np.ndarray) -> tuple[float, float]:

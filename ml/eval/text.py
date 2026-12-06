@@ -80,3 +80,21 @@ def script(word: str) -> str:
     if has_devanagari and not (has_arabic or has_latin):
         return "devanagari"
     return "other"
+
+
+_ROMANISER = None
+
+
+def romanise(text: str) -> str:
+    """Write a normalised text in Latin letters with uroman; Latin words are left as they are.
+
+    This gives a script-lenient view: an English word written in Urdu script comes out
+    close to its spelling in Latin script, so the character error rate between the two
+    texts is smaller than for the unconverted texts. It is a sensitivity measure only.
+    """
+    global _ROMANISER
+    if _ROMANISER is None:
+        import uroman
+
+        _ROMANISER = uroman.Uroman()
+    return " ".join(_ROMANISER.romanize_string(text).lower().split())

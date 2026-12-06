@@ -10,6 +10,7 @@ scoring it against other systems on the dataset's human-corrected benchmark.
 | `asr/split_long.py` | Split 30–35 s training clips into two transcript-aligned parts |
 | `asr/train.py` | Fine-tune (all weights or LoRA), resumable, best checkpoint chosen on validation WER |
 | `asr/transcribe.py` | Transcribe a split with any supported model |
+| `asr/convert.py` | Turn the Hinglish model's Devanagari output into Urdu script (the proposal's default STT) |
 | `eval/score.py` | Results table with bootstrap confidence intervals |
 | `eval/sanity.py` | Checks on saved outputs: runaway repetition, over-long or empty outputs, stray tokens |
 | `eval/text.py`, `eval/metrics.py` | Scoring normaliser and metric definitions |
@@ -265,6 +266,20 @@ table loops, so a difference that comes only from looping can be told apart.
 `sanity --confusions 30` measures word-spacing and digit conventions and lists the
 most common substitutions, to check the normaliser before the final table.
 
+The proposal's default STT is the Hinglish model followed by a converter. It is built from
+the saved Hinglish outputs, so nothing is transcribed again:
+
+```
+python -m ml.asr.convert --root DATA --name hinglish-trelis --out hinglish-trelis-conv
+python -m ml.asr.convert --root DATA --name hinglish-trelis-fb --out hinglish-trelis-fb-conv
+```
+
+Aksharamukha writes each Devanagari span in Urdu script and a lexicon layer repairs the
+spelling (version 1 of the team's tables, as validated, defects included). The lexicon is
+built from the transcripts of the `train` split only, so no benchmark text reaches it.
+The share of the Hinglish model's error that the converter removes is
+(WER before - WER after) / WER before.
+
 Run each system first with `--preflight 30` (30 clips per subset, the longest half
 included). It prints the output checks of `ml.eval.sanity` and the estimated time
 for the whole test set. Run the full command only if the checks print no warning.
@@ -311,6 +326,7 @@ one word as one, as listed in the decision log below.
 | `ur_wer` | Errors on reference words written in Urdu script, plus inserted Urdu-script words, per reference Urdu word |
 | `en_wer` | Errors on reference words written in Latin script, plus inserted Latin words, per reference Latin word |
 | `pier` | Point-of-interest error rate (Ugan et al., ICASSP 2025) with the reference's Latin-script words as the points: edits on those words plus insertions placed directly before one, per point; clips with no English word (or only English words) are left out and counted in the table header |
+| `rom_cer` | With `score --romanised`: character error rate after both texts are written in Latin letters with uroman, so an English word in Urdu script costs less than in the plain `cer`; a sensitivity measure only |
 | `en_script_kept` | Share of reference Latin words whose aligned output word is in Latin script |
 | `en_exact` | Share of reference Latin words reproduced exactly |
 | `latin_share` | Share of output words in Latin script; on the Urdu-only subset this is leakage |
