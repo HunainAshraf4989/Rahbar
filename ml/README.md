@@ -310,6 +310,7 @@ one word as one, as listed in the decision log below.
 | `ins_rate` | Inserted words per reference word; a high value means runaway output |
 | `ur_wer` | Errors on reference words written in Urdu script, plus inserted Urdu-script words, per reference Urdu word |
 | `en_wer` | Errors on reference words written in Latin script, plus inserted Latin words, per reference Latin word |
+| `pier` | Point-of-interest error rate (Ugan et al., ICASSP 2025) with the reference's Latin-script words as the points: edits on those words plus insertions placed directly before one, per point; clips with no English word (or only English words) are left out and counted in the table header |
 | `en_script_kept` | Share of reference Latin words whose aligned output word is in Latin script |
 | `en_exact` | Share of reference Latin words reproduced exactly |
 | `latin_share` | Share of output words in Latin script; on the Urdu-only subset this is leakage |

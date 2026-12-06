@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from ml.eval.metrics import COUNTS, clip_counts, paired_difference, rates, summarise
+from ml.eval.pier import pier_clip
 from ml.eval.text import VERSIONS, WORD_VARIANTS, normalise, script
 
 
@@ -111,6 +112,38 @@ def test_empty_hypothesis_and_empty_reference():
     assert c["word_errors"] == 3 and c["char_errors"] == c["ref_chars"]
     with pytest.raises(ValueError):
         clip_counts(["۔"], ["کچھ"])
+
+
+def pier_of(reference: str, hypothesis: str) -> dict[str, int]:
+    return pier_clip(normalise(reference).split(), normalise(hypothesis).split())
+
+
+def test_pier_counts_errors_on_english_words_only():
+    assert pier_of("یہ relay ہے", "یہ relay ہے") == {
+        "poi": 1, "errors": 0, "kept": 1, "no_english": 0, "all_english": 0}
+    assert pier_of("یہ relay ہے", "یہ ہے")["errors"] == 1          # deleted
+    assert pier_of("یہ relay ہے", "یہ ریلے ہے")["errors"] == 1     # written in Urdu script
+    assert pier_of("یہ relay ہے", "وہ relay ہے")["errors"] == 0    # an Urdu error is not PIER's
+    assert pier_of("یہ mp3 ہے", "یہ ہے")["errors"] == 1            # Latin letters with digits count
+
+
+def test_pier_places_an_insertion_before_the_next_reference_word():
+    assert pier_of("یہ relay ہے", "یہ relay fuse ہے")["errors"] == 0    # lands before an Urdu word
+    assert pier_of("یہ relay ہے", "یہ fuse relay ہے")["errors"] == 1    # lands before the English word
+    assert pier_of("یہ ہے relay", "یہ ہے relay thanks")["errors"] == 1  # after a final English word
+    assert pier_of("یہ relay ہے", "یہ relay ہے thanks")["errors"] == 0  # after a final Urdu word
+    # en_wer, by contrast, counts every inserted Latin word
+    assert one("یہ relay ہے", "یہ relay fuse ہے")["en_errors"] == 1
+
+
+def test_pier_leaves_out_clips_without_a_mix():
+    none = pier_of("یہ بات ہے", "یہ بات ہے thanks")
+    assert (none["kept"], none["no_english"], none["poi"]) == (0, 1, 0)
+    only = pier_of("this is relay", "this is relay")
+    assert (only["kept"], only["all_english"]) == (0, 1)
+    counts = clip_counts(["یہ بات ہے", "یہ relay ہے"], ["یہ بات ہے", "یہ ہے"])
+    assert rates(counts.sum(axis=0))["pier"] == pytest.approx(1.0)       # only the second clip counts
+    assert dict(zip(COUNTS, counts.sum(axis=0).tolist()))["no_english_clips"] == 1
 
 
 def test_rates_are_micro_averaged():

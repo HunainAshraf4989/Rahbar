@@ -8,6 +8,9 @@ are computed on them:
 - en_script_kept: share of reference English words whose aligned output word is
   in Latin script, whatever its spelling.
 - en_exact: share of reference English words reproduced exactly.
+
+`pier` is the point-of-interest error rate of ml.eval.pier, which differs from en_wer
+in where an insertion counts and in leaving out clips without English.
 """
 
 from collections.abc import Sequence
@@ -15,6 +18,7 @@ from collections.abc import Sequence
 import jiwer
 import numpy as np
 
+from ml.eval.pier import pier_clip
 from ml.eval.text import NORMALISER_VERSION, normalise, script
 
 COUNTS = (
@@ -23,6 +27,7 @@ COUNTS = (
     "ur_ref", "ur_errors",
     "hyp_words", "hyp_latin", "hyp_devanagari",
     "substitutions", "deletions", "insertions",
+    "pier_ref", "pier_errors", "pier_clips", "no_english_clips", "all_english_clips",
 )
 
 
@@ -48,6 +53,9 @@ def clip_counts(references: Sequence[str], hypotheses: Sequence[str],
         c["hyp_words"] = len(hyp)
         c["hyp_latin"] = hyp_script.count("latin")
         c["hyp_devanagari"] = hyp_script.count("devanagari")
+        point = pier_clip(ref, hyp)
+        c["pier_ref"], c["pier_errors"], c["pier_clips"] = point["poi"], point["errors"], point["kept"]
+        c["no_english_clips"], c["all_english_clips"] = point["no_english"], point["all_english"]
         for chunk in chunks:
             ref_span = range(chunk.ref_start_idx, chunk.ref_end_idx)
             hyp_span = range(chunk.hyp_start_idx, chunk.hyp_end_idx)
@@ -98,6 +106,7 @@ def rates(total: np.ndarray) -> dict[str, np.ndarray]:
         "wer": _ratio(t["word_errors"], t["ref_words"]),
         "cer": _ratio(t["char_errors"], t["ref_chars"]),
         "en_wer": _ratio(t["en_errors"], t["en_ref"]),
+        "pier": _ratio(t["pier_errors"], t["pier_ref"]),
         "en_script_kept": _ratio(t["en_script_kept"], t["en_ref"]),
         "en_exact": _ratio(t["en_exact"], t["en_ref"]),
         "ur_wer": _ratio(t["ur_errors"], t["ur_ref"]),

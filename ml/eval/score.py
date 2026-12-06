@@ -22,11 +22,11 @@ from pathlib import Path
 import numpy as np
 
 from ml.asr.data import read_jsonl
-from ml.eval.metrics import clip_counts, paired_difference, summarise
+from ml.eval.metrics import COUNTS, clip_counts, paired_difference, summarise
 from ml.eval.sanity import checks, warnings
 from ml.eval.text import NORMALISER_VERSION, VERSIONS, normalise
 
-SHOWN = ("wer", "ins_rate", "cer", "ur_wer", "en_wer", "en_script_kept", "en_exact",
+SHOWN = ("wer", "ins_rate", "cer", "ur_wer", "en_wer", "pier", "en_script_kept", "en_exact",
          "latin_share", "devanagari_share")
 
 
@@ -104,6 +104,12 @@ def main() -> None:
                                  args.normaliser) for s in args.systems}
         entry = {"clips": len(part), "systems": {}, "warnings": {}}
         print(f"\n{subset}: {len(part)} clips, {sum(r['duration'] for r in part) / 3600:.2f} h")
+        first = counts[args.systems[0]].sum(axis=0)  # reference-side counts: the same for every system
+        entry["pier_clips"] = {k: int(first[COUNTS.index(k)]) for k in (
+            "pier_clips", "no_english_clips", "all_english_clips")}
+        print(f"PIER scores {entry['pier_clips']['pier_clips']} clips; left out: "
+              f"{entry['pier_clips']['no_english_clips']} with no English word, "
+              f"{entry['pier_clips']['all_english_clips']} made only of English words")
         print("| system | " + " | ".join(SHOWN) + " |")
         print("|---|" + "---|" * len(SHOWN))
         for system in args.systems:
