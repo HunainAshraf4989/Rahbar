@@ -82,9 +82,11 @@ def test_terminal_decisions_need_no_extra_model_call(decision):
 def test_history_and_pending_clarification_reach_answering_call_as_data():
     history = [{'question':'How does it work?', 'answer':'Do you mean the relay or fuse?'}]
     router = Router([dict(outcome='retrieve',queries=['relay operation']), answered()])
-    asyncio.run(AnswerService(router,lambda q,k:[passage()]).answer('the relay',history))
+    asyncio.run(AnswerService(router,lambda q,k:[passage()]).answer(
+        'the relay',history,pending_question='How does it work?'))
     assert all(call[1]['history'] == history for call in router.calls)
     assert all(call[1]['question'] == 'the relay' for call in router.calls)
+    assert all(call[1]['pending_question'] == 'How does it work?' for call in router.calls)
 
 
 def test_second_search_request_is_a_failure_without_third_model_call():

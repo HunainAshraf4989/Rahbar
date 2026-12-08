@@ -79,13 +79,13 @@ def pack(service: AnswerService, rankings: list[list[dict[str, Any]]]) -> dict[s
 
 
 async def run_answer(service: AnswerService, question: str, history: list[dict[str, str]], *,
-                     context: TurnContext | None = None) -> TextAnswer:
+                     context: TurnContext | None = None, pending_question: str | None = None) -> TextAnswer:
     context = context or TurnContext('local-text', uuid4().hex, 0, 'local', asyncio.Event())
     trace = PipelineLog(service.log_path).turn(context, service.index_version, 'text')
     work = cancelled = None
     try:
         check_cancelled(context)
-        work = asyncio.create_task(_answer(service, question, history, context, trace))
+        work = asyncio.create_task(_answer(service, question, history, context, trace, pending_question))
         cancelled = asyncio.create_task(context.cancelled.wait())
         async with asyncio.timeout(100):
             await asyncio.wait({work, cancelled}, return_when=asyncio.FIRST_COMPLETED)
@@ -107,7 +107,7 @@ async def run_answer(service: AnswerService, question: str, history: list[dict[s
 
 
 async def _answer(service: AnswerService, question: str, history: list[dict[str, str]],
-                  context: TurnContext, trace: TurnTrace) -> TextAnswer:
+                  context: TurnContext, trace: TurnTrace, pending_question: str | None) -> TextAnswer:
     trace.stage('input_validation')
     question = question.strip()
     if not question or len(question) > 2000:
@@ -134,7 +134,7 @@ async def _answer(service: AnswerService, question: str, history: list[dict[str,
         trace.stage('answer_generation')
         schema = Decision if phase == 0 else FinalDecision
         payload = dict(question=question, history=history, retrieval_allowed=phase == 0,
-                       pending_question=context.pending_question,
+                       pending_question=pending_question,
                        evidence_scope=source, passages=[
                            dict(id=p['passage_id'], text=p['canonical_text']) for p in evidence.values()])
         trace.write('model.request', answering_call=phase + 1)

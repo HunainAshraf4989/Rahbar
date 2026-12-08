@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from rahbar.retrieval.answer import TextAnswer
 from rahbar.retrieval.api import create_text_app
-from rahbar.retrieval.sessions import TextSessions
+from rahbar.retrieval.memory_sessions import MemoryTextSessions
 
 
 class Service:
@@ -10,7 +10,7 @@ class Service:
 
 
 def test_api_uses_server_history_and_rejects_repeated_revision(tmp_path):
-    app = create_text_app(Service(), TextSessions(tmp_path/'sessions.sqlite'), 'v1')
+    app = create_text_app(Service(), MemoryTextSessions(), 'v1')
     with TestClient(app) as client:
         session = client.post('/dev/rag/sessions').json()
         url = '/dev/rag/sessions/' + session['session_id'] + '/turns'

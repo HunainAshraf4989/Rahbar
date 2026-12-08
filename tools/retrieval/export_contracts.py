@@ -5,10 +5,10 @@ from typing import cast
 
 from rahbar.retrieval.answer import AnswerService
 from rahbar.retrieval.api import TextQuestion, TurnAnswer, create_text_app
-from rahbar.retrieval.sessions import TextSessions
+from rahbar.retrieval.memory_sessions import MemoryTextSessions
 
 root=Path(__file__).resolve().parents[2]
-app=create_text_app(cast(AnswerService,None),cast(TextSessions,None),'schema-only')
+app=create_text_app(cast(AnswerService,None),cast(MemoryTextSessions,None),'schema-only')
 (root/'contracts/rag.openapi.json').write_text(json.dumps(app.openapi(),indent=2,ensure_ascii=False)+'\n')
 schema={'title':'TextRagContracts','anyOf':[TextQuestion.model_json_schema(),TurnAnswer.model_json_schema()]}
 # Hoist shared definitions so JSON Schema references resolve from the document root.

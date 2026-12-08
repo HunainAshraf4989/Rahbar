@@ -10,8 +10,7 @@ from rahbar.retrieval.answer import AnswerService, StrictModel, TextAnswer
 from rahbar.retrieval.gemini import QuotaExhausted
 from rahbar.retrieval.memory_sessions import MemoryTextSessions
 from rahbar.retrieval.orchestration import AnswerValidationError
-from rahbar.retrieval.postgres import PostgresTextSessions
-from rahbar.retrieval.sessions import SessionConflict, TextSessions
+from rahbar.retrieval.sessions import SessionConflict
 
 
 class TextQuestion(StrictModel):
@@ -23,7 +22,7 @@ class TurnAnswer(TextAnswer):
     revision: int = Field(ge=1)
 
 
-def create_text_app(service: AnswerService, sessions: TextSessions | PostgresTextSessions | MemoryTextSessions, version: str) -> FastAPI:
+def create_text_app(service: AnswerService, sessions: MemoryTextSessions, version: str) -> FastAPI:
     app = FastAPI(title='Rahbar experimental text RAG')
     active: dict[str, TurnContext] = {}
 
@@ -72,8 +71,6 @@ def create_text_app(service: AnswerService, sessions: TextSessions | PostgresTex
 
     @app.delete('/dev/rag/sessions/{session_id}', status_code=204)
     async def close(session_id: str) -> None:
-        if not isinstance(sessions, MemoryTextSessions):
-            raise HTTPException(409, 'Explicit close requires volatile session storage')
         context = active.get(session_id)
         if context is not None:
             context.cancelled.set()

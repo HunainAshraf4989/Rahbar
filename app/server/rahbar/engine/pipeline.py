@@ -55,6 +55,15 @@ class Pipeline:
         if self.observer is not None:
             self.observer(stage, data)
 
+    def enter_lesson(self, teaching: TeachingContext, owner: str) -> None:
+        """Optional source-cache lifecycle hook for a lesson connection."""
+
+    def leave_lesson(self, owner: str) -> None:
+        """Release a connection's source-cache ownership."""
+
+    async def close(self) -> None:
+        """Drain optional background work on application shutdown."""
+
     async def run(self, audio: bytes, teaching: TeachingContext, context: TurnContext) -> TurnResult:
         return await self._run_cancellable(audio, teaching, context)
 

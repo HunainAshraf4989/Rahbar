@@ -5,15 +5,13 @@ from pathlib import Path
 
 import httpx
 import uvicorn
-from rahbar.config import load_qdrant_settings, load_retrieval_settings, load_supabase_settings
+from rahbar.config import load_qdrant_settings, load_retrieval_settings
 from rahbar.retrieval.answer import AnswerService
 from rahbar.retrieval.api import create_text_app
 from rahbar.retrieval.gemini import GeminiRouter
 from rahbar.retrieval.hybrid import HybridIndex
 from rahbar.retrieval.lesson_cache import LessonEvidenceCache
 from rahbar.retrieval.memory_sessions import MemoryTextSessions
-from rahbar.retrieval.postgres import PostgresTextSessions
-from rahbar.retrieval.sessions import TextSessions
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path)
@@ -23,7 +21,6 @@ parser.add_argument('--free-tier-confirmed', action='store_true', required=True)
 parser.add_argument('--port', type=int, default=8010)
 parser.add_argument('--url')
 parser.add_argument('--content-policy', choices=['supplied', 'prepared-facts', 'reviewed'], default='supplied')
-parser.add_argument('--storage', choices=['memory','sqlite','postgres'], default='memory')
 parser.add_argument('--lesson-unit', help='Server-selected curriculum unit to prefetch into volatile source cache')
 args = parser.parse_args()
 settings = load_retrieval_settings(args.project_root)
@@ -41,9 +38,7 @@ service = AnswerService(GeminiRouter(client, settings.gemini_api_key, list(setti
                         cached_search=cache.search if cache is not None else None,
                         index_version=index.collection,
                         log_path=args.project_root/'.cache/logs/retrieval.jsonl')
-store = (PostgresTextSessions(load_supabase_settings(args.project_root).database_url)
-         if args.storage == 'postgres' else TextSessions(args.directory/'text-sessions.sqlite')
-         if args.storage == 'sqlite' else MemoryTextSessions())
+store = MemoryTextSessions()
 app = create_text_app(service, store, index.collection)
 
 @asynccontextmanager
