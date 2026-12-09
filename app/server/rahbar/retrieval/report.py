@@ -8,7 +8,7 @@ from typing import Any
 def summarize(rows: list[dict[str, Any]], seed: int = 20261117) -> dict[str, Any]:
     # Fallback models and retrieval ablations are different experimental conditions.
     conditions: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    fields = ('collection', 'mode', 'embedding_revision', 'query_strategy', 'planner_model')
+    fields = ('collection', 'mode', 'embedding_revision', 'query_strategy', 'planner_model', 'latency_scope')
     for row in rows:
         key = json.dumps({field: row.get(field) for field in fields}, sort_keys=True)
         conditions[key].append(row)

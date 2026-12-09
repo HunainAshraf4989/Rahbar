@@ -4,8 +4,8 @@ BGE-M3 dense retrieval, BM25 and reciprocal rank fusion share a Qdrant index.
 The experimental text API searches lesson evidence first when a cache is bound,
 then uses one answering call with one optional full-corpus recovery. It checks
 citation integrity without a separate planner, classifier or LLM judge.
-The local lecture player can use this engine through `serve_voice.py`; the older
-relay-only bootstrap remains available separately.
+Python voice orchestration composes these services with STT/TTS and automatic
+lesson caching. Website routes, browser playback and persistence remain separate.
 
 ## Current corpus
 
@@ -128,9 +128,8 @@ with `POST /dev/rag/sessions`, then submit question/revision to
 `POST /dev/rag/sessions/{session_id}/turns`. History is server-owned, bounded to four
 turns, with a 30-minute idle TTL and optimistic concurrency. Memory storage is the
 default; closing or restarting the process clears it. DELETE the session URL to
-end a volatile session and cancel its active turn. Explicit legacy SQLite and
-PostgreSQL modes remain separate options; no database migration is needed for
-lesson memory. PostgreSQL requires its existing explicit migration.
+end a volatile session and cancel its active turn. No database migration is needed;
+persistent application history is outside this local test harness.
 
 `--content-policy supplied` is the default following the supplied-corpus decision.
 It accepts cleaned, traceable source passages without requiring human review;
@@ -158,65 +157,37 @@ See Google's [thinking-budget documentation](https://firebase.google.com/docs/ai
 Remote Qdrant queries use a 30-second request timeout; this is a failure bound,
 not a latency acceptance target.
 
-## Local voice integration
+## Python/application boundary
 
-`serve_voice.py` connects the course AnswerService to the existing lecture HTTP and
-WebSocket endpoints. Both typed and spoken questions use the same answering loop.
-It uses the supplied-content policy and makes no separate planning or checking LLM
-call. Normal turns use one answering inference; recovery uses at most two.
+Hunain owns the Python backend: retrieval, bounded Gemini answering, STT →
+AnswerService → TTS orchestration, automatic lesson caching, cancellation, tracing,
+corpus/index tooling and evaluation. Arfa owns website routes, authentication,
+website persistence, browser playback, pause/resume and frontend event contracts.
+The existing relay-demo website is not yet connected to the course pipeline.
 
-From the retrieval worktree, with the existing prepared relay lesson and model cache:
+`build_course_pipeline(...)` in `rahbar.bootstrap` composes the speech adapters,
+answer service and cache manager. It maps lesson source topics plus source-file
+hash to corpus units and binds cache search automatically. The website adapter
+supplies the selected lesson and signals `enter_lesson(teaching, owner)` and
+`leave_lesson(owner)`; Python handles warming, refresh and release. Turns also
+acquire/release ownership automatically. Await `pipeline.close()` before closing
+shared HTTP/index clients during service shutdown.
 
-```bash
-PYTHONPATH=app/server \
-HF_HOME=/home/hunain/Rahbar/.cache/retrieval/huggingface \
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
-RAHBAR_RAG_MODELS=gemini-3.5-flash-lite \
-/home/hunain/Rahbar/.cache/retrieval/venv/bin/python tools/retrieval/serve_voice.py \
-  /home/hunain/Rahbar/.cache/retrieval/cleaned-v4 \
-  --project-root /home/hunain/Rahbar \
-  --lecture-directory /home/hunain/Rahbar/.cache/relay-lecture \
-  --revision 5617a9f61b028005a4858fdac845db406aefb181 \
-  --free-tier-confirmed
-```
+`TurnContext` carries volatile history and the pending original clarification
+question into the Python pipeline. `AnswerService.answer(...)` receives both;
+the website adapter supplies confirmed conversation state and handles playback
+acknowledgements. This does not require persistent lesson history or a DB change.
 
-The existing web player proxies `/dev` to this service on port 8000. Configure
-speech and retrieval credentials through the central `.env`/`.env.local` loaders.
-Starting the server does not synthesize narration; use the existing prepared lesson.
-Learner voice interactions call the configured STT/TTS providers and may incur their
-normal costs. This launcher uses the existing local session store, without a schema
-migration or remote database writes.
+The cache shares up to 128 source chunks across active owners, refreshes at 80%
+of its default 30-minute TTL, and discards late results after release. Unmapped,
+empty or expired caches fall back to full-corpus retrieval. The answering LLM can
+request one expanded full-corpus search batch. No extra classifier or answer-checking
+LLM call is added.
 
-Optionally add `--lesson-unit CORPUS_UNIT_ID` to bind a known corpus unit to the
-prepared lesson's evidence cache. The corpus unit must be mapped deliberately;
-`relay` in the demo lesson is not automatically a corpus unit ID. Without this
-mapping, the first search uses the full corpus. The answer service is bound to the
-prepared lesson ID/content release and the index collection.
-
-A multi-sentence answer is spoken as one bounded utterance (maximum 60 seconds),
-with the union of its validated evidence IDs. Per-sentence citations are checked
-before synthesis. The player records history only after playback starts and ends;
-interrupted or failed replies are not added. Source quotes are not read aloud.
-Normalization is limited to Unicode NFC/whitespace; technical pronunciation,
-unit expansion and incremental first-audio streaming remain future work.
-
-Clarification is a distinct event outcome and does not resume the lesson. Its
-original question and resume intent remain in volatile session memory even when
-older conversation turns leave the bounded history window. A follow-up receives
-that pending question plus delivered history. A completed answer/refusal clears
-it; a social reply retains it. Explicit pause disables pending automatic resume.
-Questions asked while already paused stay paused after their answers, including
-spoken questions. Cancellation fences model results and speech playback.
-
-The legacy `ApprovedSentence` event name means released for playback here; it does
-not claim expert review or semantic entailment. No bulk expert review/authoring is
-required for supplied corpus retrieval. Citation integrity remains a mechanical
-check, with factual support instructed in the answer prompt.
-
-Regression coverage exercises the actual WebSocket session flow and HTTP model/
-speech adapters with mocked providers. This establishes integration behavior,
-not live voice quality, latency, or production readiness. The gateway still hosts
-the existing prepared relay lesson; general lesson selection is subsequent work.
+The standalone `serve.py` harness stores only volatile sessions and optionally
+warms a cache at startup with `--lesson-unit`. Persistent session adapters and SQL
+migration files are outside this Python retrieval scope. This cleanup does not
+execute any database migration or delete persisted data.
 
 ## Generalization evaluation discipline
 
@@ -237,8 +208,9 @@ mean the question depends on that history.
 
 ## Cache-first answering and traceability
 
-Add `--lesson-unit UNIT_ID` when serving a known curriculum unit. Startup prefetch
-loads at most 128 supplied source chunks and their existing vectors into volatile
+The cache lifecycle library supports automatic refresh when application owners
+acquire it. The text launcher uses `--lesson-unit UNIT_ID` for startup-only prefetch.
+Both paths load at most 128 supplied source chunks and their existing vectors into volatile
 memory. No prediction model or new document embedding is called. The actual learner
 question searches that cache with dense/BM25 RRF. An empty, expired or ineligible
 cache falls directly back to full-course retrieval before the answering call.
@@ -264,7 +236,7 @@ credentials and exception payloads are excluded. Closing a memory session cancel
 an active request. Already running blocking search workers may finish, but their
 late results are discarded. The turn deadline is 100 seconds, not a latency target.
 
-Clarification uses server-owned history and volatile pending-question state in the
-voice path. Both pipeline and retrieval logs share session/turn/generation identity.
+Clarification accepts server-owned history and an explicit pending question.
+Retrieval traces carry the supplied session/turn/generation identity.
 Cache-first operation has local/mock regression coverage; latency and answer-quality
 improvements have not been measured live.

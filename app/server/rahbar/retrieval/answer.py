@@ -119,6 +119,6 @@ class AnswerService:
         return plan, response.model
 
     async def answer(self, question: str, history: list[dict[str, str]], *,
-                     context: TurnContext | None = None) -> TextAnswer:
+                     context: TurnContext | None = None, pending_question: str | None = None) -> TextAnswer:
         from rahbar.retrieval.orchestration import run_answer
-        return await run_answer(self, question, history, context=context)
+        return await run_answer(self, question, history, context=context, pending_question=pending_question)

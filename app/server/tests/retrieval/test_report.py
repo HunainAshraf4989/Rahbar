@@ -20,3 +20,14 @@ def test_fallback_models_are_reported_separately():
     assert len(report['conditions']) == 2
     assert all(item['report']['slices']['overall']['questions'] == 1
                for item in report['conditions'])
+
+
+def test_cached_plan_latency_is_not_pooled_with_full_query_latency():
+    rows = [dict(family_id='f', language='en', planner_model='same-model',
+        latency_scope=scope, latency_ms=latency,
+        at_10=dict(recall=1, complete_evidence=1, mrr=1, ndcg=1))
+        for scope, latency in [('full_query', 100), ('retrieval_only_cached_plan', 10)]]
+    report = summarize(rows)
+    assert len(report['conditions']) == 2
+    assert {item['report']['slices']['overall']['latency_ms_median']
+            for item in report['conditions']} == {10, 100}

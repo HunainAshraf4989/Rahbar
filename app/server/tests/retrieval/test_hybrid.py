@@ -53,3 +53,22 @@ def test_scope_and_review_filter_apply_before_candidate_selection(tmp_path, monk
         assert index.search('')==[]
     finally:
         index.client.close()
+
+
+def test_length_bucketing_preserves_point_identity_and_resume(tmp_path, monkeypatch):
+    monkeypatch.setattr(hybrid, 'SentenceTransformer', Encoder)
+    records = [dict(passage_id='relay', canonical_text='relay ' * 20),
+               dict(passage_id='battery', canonical_text='battery'),
+               dict(passage_id='fuse', canonical_text='fuse protects')]
+    (tmp_path/'passages.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in records))
+    index = hybrid.HybridIndex(tmp_path, 'fixture')
+    try:
+        index.build(batch_size=2, bucket_by_length=True)
+        points = index.client.retrieve(index.collection, ids=[0, 1, 2])
+        assert {p.id: p.payload['passage_id'] for p in points} == {0: 'relay', 1: 'battery', 2: 'fuse'}
+        assert index.search('relay', 1)[0]['passage_id'] == 'relay'
+        calls = index.encoder.calls
+        index.build(batch_size=2, bucket_by_length=True)
+        assert calls == index.encoder.calls
+    finally:
+        index.client.close()

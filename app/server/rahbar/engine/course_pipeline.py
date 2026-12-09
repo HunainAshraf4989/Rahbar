@@ -15,18 +15,47 @@ from rahbar.engine.pipeline import Pipeline, TurnResult
 from rahbar.engine.runtime import ProviderError, check_cancelled
 from rahbar.engine.tracing import PipelineLog, TurnTrace
 from rahbar.retrieval.answer import AnswerService
+from rahbar.retrieval.cache_lifecycle import LessonCacheLifecycle
 from rahbar.retrieval.gemini import QuotaExhausted
 
 
 class CoursePipeline(Pipeline):
     def __init__(self, stt: STTPort, answers: AnswerService, tts: TTSPort, *,
                  lesson_id: str, content_version: str,
+                 cache: LessonCacheLifecycle | None = None,
                  log_path: Path = Path('.cache/logs/pipeline.jsonl')) -> None:
         self.stt, self.answers, self.tts = stt, answers, tts
         self.lesson_id, self.content_version = lesson_id, content_version
         self.index_version = answers.index_version
         self.observer = None
         self.log = PipelineLog(log_path)
+        self.cache = cache
+        if cache is not None:
+            if (cache.lesson_id, cache.content_version) != (lesson_id, content_version):
+                raise ValueError('Cache is bound to a different lesson release')
+            answers.cached_search = cache.search
+
+    def enter_lesson(self, teaching: TeachingContext, owner: str) -> None:
+        if (teaching.lesson_id, teaching.content_version) != (self.lesson_id, self.content_version):
+            raise InputError('Answer service is bound to a different lesson release')
+        if self.cache is not None:
+            self.cache.acquire(owner)
+
+    def leave_lesson(self, owner: str) -> None:
+        if self.cache is not None:
+            self.cache.release(owner)
+
+    async def close(self) -> None:
+        if self.cache is not None:
+            await self.cache.close()
+
+    async def _run_cancellable(self, question_input: bytes | str, teaching: TeachingContext,
+                               context: TurnContext) -> TurnResult:
+        owner = f'turn:{context.session_id}:{context.connection_epoch}:{context.turn_id}'
+        try:
+            return await super()._run_cancellable(question_input, teaching, context)
+        finally:
+            self.leave_lesson(owner)
 
     async def _run(self, question_input: bytes | str, teaching: TeachingContext,
                    context: TurnContext, trace: TurnTrace) -> TurnResult:
@@ -35,6 +64,7 @@ class CoursePipeline(Pipeline):
         trace.stage('input_validation')
         if (teaching.lesson_id, teaching.content_version) != (self.lesson_id, self.content_version):
             raise InputError('Answer service is bound to a different lesson release')
+        self.enter_lesson(teaching, f'turn:{context.session_id}:{context.connection_epoch}:{context.turn_id}')
         if isinstance(question_input, bytes):
             validate_wav(question_input)
             trace.stage('stt')
@@ -52,7 +82,8 @@ class CoursePipeline(Pipeline):
         check_cancelled(context)
         try:
             answer = await self.answers.answer(question, [dict(question=q, answer=a)
-                for q, a in context.history], context=context)
+                for q, a in context.history], context=context,
+                pending_question=context.pending_question)
         except QuotaExhausted:
             raise ProviderError('throttled', 'gemini') from None
         except (RuntimeError, ValueError, ValidationError):
