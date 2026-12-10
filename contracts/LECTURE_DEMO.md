@@ -178,13 +178,21 @@ instances, not lesson positions.
    known generation is a hint during this input phase; the accepted turn ID is
    authoritative. End capture with `speech.end`, payload
    `{"last_chunk_sequence":N}`.
-6. The server transcribes the utterance, assembles the question, trusted lesson
-   context and source passages for Gemini, validates the selected passage and
-   synthesizes the answer. Receive `transcript.final`, `sentence.approved`,
+6. The server passes the utterance, selected teaching context and confirmed
+   recent conversation to Python. In course mode, the course pipeline owns
+   STT, retrieval, answering and TTS. Receive `transcript.final`, `sentence.approved`,
    `audio.start/chunk/end`, then `turn.completed` with outcome and restart ID.
    Batch recognition produces no partial transcripts.
-7. Acknowledge answer playback using `playback.started/ended`. The server resumes
-   the interrupted lesson segment only after the answer's playback completion.
+7. Acknowledge answer playback using `playback.started/ended`. The website sends
+   `continue_lesson:false` on answer `playback.ended` and offers Continue afterwards.
+   Older clients can omit that field to retain automatic resume for normal answers.
+   A `clarification` outcome never automatically resumes the lesson. The student
+   replies in the chat; `session.state.awaiting_clarification` retains that state
+   across reconnects while the volatile conversation is available. The original
+   question and confirmed replies stay in memory, separate from the durable cursor.
+   `turn.completed` accepts `answered`, `social`, `clarification`, `refused`,
+   `cancelled` and `failed`. Python's intermediate `retrieve` action is not a
+   website event.
    `turn.completed` indicates generation completion, not playback completion.
    Interrupting an answer preserves the original lesson restart position.
 8. After the final lesson segment is acknowledged, the session is paused and

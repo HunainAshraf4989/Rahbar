@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.runtime import check_cancelled
 from rahbar.engine.tracing import PipelineLog, TurnTrace
+from rahbar.language import ANSWER_LANGUAGE_POLICY, ResponseLanguage, validate_reply_language
 from rahbar.retrieval.answer import (
     REFUSAL,
     AnswerService,
@@ -24,6 +25,9 @@ from rahbar.retrieval.prompts import TURN_RULES
 
 
 class Decision(StrictModel):
+    response_language: ResponseLanguage = Field(description=(
+        'en: English-only question and reply. ur: Urdu, Roman Urdu or mixed question; '
+        'write sentence text/message in Urdu letters with English technical terms, never Roman Urdu.'))
     outcome: Literal['answered', 'social', 'clarification', 'retrieve', 'refused']
     sentences: list[Sentence] = Field(default_factory=list, max_length=12)
     message: QueryText | None = None
@@ -42,6 +46,9 @@ class Decision(StrictModel):
         texts = [self.message or '', *self.queries, *(s.text for s in self.sentences)]
         if any(re.search(r'[\u0900-\u097f]', text) for text in texts):
             raise ValueError('Disallowed output script')
+        reply = self.message or ' '.join(sentence.text for sentence in self.sentences)
+        if reply:
+            validate_reply_language(reply, self.response_language)
         return self
 
 
@@ -115,8 +122,6 @@ async def _answer(service: AnswerService, question: str, history: list[dict[str,
     history = history[-4:]
     while history and sum(len(str(turn).encode()) for turn in history) > 8000:
         history = history[1:]
-    urdu = bool(re.search(r'[\u0600-\u06ff]', question))
-    refusal = REFUSAL if urdu else 'The available course material does not support an answer to this question. Please ask your instructor.'
     trace.stage('cache_retrieval')
     cached = (await asyncio.to_thread(service.cached_search, question, 10)) if service.cached_search else []
     check_cancelled(context)
@@ -139,7 +144,7 @@ async def _answer(service: AnswerService, question: str, history: list[dict[str,
                            dict(id=p['passage_id'], text=p['canonical_text']) for p in evidence.values()])
         trace.write('model.request', answering_call=phase + 1)
         response = await service.router.generate_once(
-            TURN_RULES + f'Answer language: {"Urdu" if urdu else "English"}.',
+            TURN_RULES + ANSWER_LANGUAGE_POLICY,
             payload, schema.model_json_schema())
         models.append(response.model)
         check_cancelled(context)
@@ -159,6 +164,8 @@ async def _answer(service: AnswerService, question: str, history: list[dict[str,
             trace.write('retrieval.result', source=source, query_count=len(queries), evidence_ids=list(evidence))
             continue
         if decision.outcome == 'refused':
+            refusal = (REFUSAL if decision.response_language == 'ur' else
+                'The available course material does not support an answer to this question. Please ask your instructor.')
             return TextAnswer(outcome='refused', text=refusal, models=models)
         if decision.outcome in {'social', 'clarification'}:
             return TextAnswer(outcome=decision.outcome, text=decision.message or '', models=models)

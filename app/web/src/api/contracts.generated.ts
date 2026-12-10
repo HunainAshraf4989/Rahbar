@@ -46,6 +46,7 @@ export type Contract =
   | PartialTranscript
   | Passage
   | Playback
+  | PlaybackEnded
   | PlaybackEndedEvent
   | PlaybackInterruptedEvent
   | PlaybackStartedEvent
@@ -317,6 +318,11 @@ export type SentenceId6 = string;
 export type StreamId4 = string;
 export type ClientMonotonicMs = number;
 export type InterruptedSample = number | null;
+export type SentenceId7 = string;
+export type StreamId5 = string;
+export type ClientMonotonicMs1 = number;
+export type InterruptedSample1 = number | null;
+export type ContinueLesson = boolean;
 export type Protocol8 = "rahbar.v1";
 export type EventId7 = string;
 export type SessionId7 = string;
@@ -429,7 +435,7 @@ export type Generation11 = number;
 export type TurnId12 = string;
 export type Sequence11 = number;
 export type Type10 = "sentence.approved";
-export type SentenceId7 = string;
+export type SentenceId8 = string;
 export type CanonicalText7 = string;
 export type EvidenceIds2 = string[];
 export type EvidenceSpans = EvidenceSpan[];
@@ -447,6 +453,7 @@ export type Generation12 = number;
 export type TurnId13 = string | null;
 export type Sequence12 = number;
 export type Type11 = "session.resume";
+export type AwaitingClarification = boolean;
 export type SessionId13 = string;
 export type ConnectionEpoch13 = string;
 export type Generation13 = number;
@@ -484,7 +491,7 @@ export type Generation16 = number;
 export type TurnId16 = string;
 export type Sequence15 = number;
 export type Type14 = "speech.start";
-export type SentenceId8 = string;
+export type SentenceId9 = string;
 export type Text2 = string;
 export type NormalizerVersion1 = string;
 export type CanonicalText8 = string;
@@ -518,7 +525,7 @@ export type Generation19 = number;
 export type TurnId20 = string;
 export type Sequence18 = number;
 export type Type17 = "turn.cancel";
-export type Outcome2 = "answered" | "refused" | "cancelled" | "failed";
+export type Outcome2 = "answered" | "social" | "clarification" | "refused" | "cancelled" | "failed";
 export type RestartSentenceId1 = string | null;
 export type Protocol21 = "rahbar.v1";
 export type EventId19 = string;
@@ -903,6 +910,13 @@ export interface Playback {
   client_monotonic_ms: ClientMonotonicMs;
   interrupted_sample?: InterruptedSample;
 }
+export interface PlaybackEnded {
+  sentence_id: SentenceId7;
+  stream_id: StreamId5;
+  client_monotonic_ms: ClientMonotonicMs1;
+  interrupted_sample?: InterruptedSample1;
+  continue_lesson?: ContinueLesson;
+}
 export interface PlaybackEndedEvent {
   protocol?: Protocol8;
   event_id: EventId7;
@@ -912,7 +926,7 @@ export interface PlaybackEndedEvent {
   turn_id: TurnId8;
   sequence: Sequence7;
   type: Type6;
-  payload: Playback;
+  payload: PlaybackEnded;
 }
 export interface PlaybackInterruptedEvent {
   protocol?: Protocol9;
@@ -1079,7 +1093,7 @@ export interface SentenceApprovedEvent {
   payload: ApprovedSentence;
 }
 export interface SentenceCandidate {
-  sentence_id: SentenceId7;
+  sentence_id: SentenceId8;
   canonical_text: CanonicalText7;
   evidence_ids: EvidenceIds2;
   evidence_spans: EvidenceSpans;
@@ -1108,6 +1122,7 @@ export interface SessionResumeEvent {
   payload: Resume;
 }
 export interface SessionState {
+  awaiting_clarification?: AwaitingClarification;
   session_id: SessionId13;
   connection_epoch: ConnectionEpoch13;
   generation: Generation13;
@@ -1166,7 +1181,7 @@ export interface SpeechStartEvent {
   payload: SpeechStart;
 }
 export interface SpeechText {
-  sentence_id: SentenceId8;
+  sentence_id: SentenceId9;
   text: Text2;
   normalizer_version: NormalizerVersion1;
 }

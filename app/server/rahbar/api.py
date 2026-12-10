@@ -21,13 +21,15 @@ from rahbar.engine.pipeline import Pipeline
 from rahbar.engine.runtime import ProviderError
 from rahbar.lecture_api import LectureGateway, register_lecture_routes
 from rahbar.supabase import PostgresSessionStore, StorageError, prepare_cloud_lesson
+from rahbar.website_tutor import course_directory, course_tutor, lesson_teaching
 
 logger = logging.getLogger("rahbar.turns")
 
 
 def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = None,
                lecture_directory: Path | None = None,
-               storage_settings: SupabaseSettings | None = None) -> FastAPI:
+               storage_settings: SupabaseSettings | None = None,
+               teaching: TeachingContext | None = None) -> FastAPI:
     root = project_root or Path.cwd()
     directory = lecture_directory or root / ".cache/relay-lecture"
 
@@ -36,6 +38,7 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
         app.state.lecture = None
         if (content_directory / "lesson.json").exists():
             app.state.lecture = LectureGateway(content_root, content_directory, app.state.pipeline, store)
+            app.state.teaching = lesson_teaching(app.state.lecture.lesson)
             if store is not None:
                 store.bind(app.state.lecture.lesson)
 
@@ -56,18 +59,39 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
             if pipeline is not None:
                 app.state.pipeline = pipeline
                 app.state.answer_mode = "dummy"
-                app.state.teaching = TeachingContext(course_id="dummy", content_version="dummy-v1",
-                                                    unit_id="dummy", lesson_id="dummy", mode="tutor")
-                await asyncio.to_thread(prepare_gateway, app, content_root, content_directory, store)
-                yield
+                app.state.teaching = teaching or TeachingContext(
+                    course_id="dummy", content_version="dummy-v1",
+                    unit_id="dummy", lesson_id="dummy", mode="tutor")
+                try:
+                    await asyncio.to_thread(prepare_gateway, app, content_root, content_directory, store)
+                    yield
+                finally:
+                    await close_lecture(app, pipeline)
                 return
             settings = load_settings(root / ".env")
             async with httpx.AsyncClient(follow_redirects=False) as client:
+                index_directory = course_directory(root)
+                if index_directory is not None:
+                    from rahbar.contracts.models import PreparedLesson
+                    lesson = PreparedLesson.model_validate_json(
+                        (content_directory / "lesson.json").read_text(encoding="utf-8"))
+                    async with course_tutor(root, content_root, index_directory, settings, client, lesson) as composed:
+                        app.state.pipeline, app.state.teaching = composed
+                        app.state.answer_mode = "course"
+                        try:
+                            await asyncio.to_thread(prepare_gateway, app, content_root, content_directory, store)
+                            yield
+                        finally:
+                            await close_lecture(app)
+                    return
                 app.state.pipeline, app.state.teaching = build_pipeline(settings, client,
                                                                         relay_passages(content_root))
                 app.state.answer_mode = settings.answer_mode
-                await asyncio.to_thread(prepare_gateway, app, content_root, content_directory, store)
-                yield
+                try:
+                    await asyncio.to_thread(prepare_gateway, app, content_root, content_directory, store)
+                    yield
+                finally:
+                    await close_lecture(app, app.state.pipeline)
         finally:
             if store is not None:
                 await asyncio.to_thread(store.close)
@@ -136,3 +160,13 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
             await asyncio.gather(monitor, return_exceptions=True)
 
     return app
+
+
+async def close_lecture(app: FastAPI, pipeline: Pipeline | None = None) -> None:
+    gateway = getattr(app.state, "lecture", None)
+    try:
+        if gateway is not None:
+            await gateway.close()
+    finally:
+        if pipeline is not None:
+            await pipeline.close()

@@ -33,6 +33,7 @@ def test_voice_round_trip_and_automatic_cache_lifecycle(tmp_path, recovery):
                     if recovery and len(payloads) == 1 else dict(outcome='answered', sentences=[
                         dict(text=record['canonical_text'], citations=[dict(
                             passage_id=record['passage_id'], quote=record['canonical_text'])])]))
+                decision['response_language'] = 'en'
                 return httpx.Response(200, json={'candidates': [{'finishReason': 'STOP',
                     'content': {'parts': [{'text': json.dumps(decision)}]}}]})
             speech_calls.append(request.url.path)
