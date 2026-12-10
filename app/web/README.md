@@ -36,6 +36,60 @@ Reconnect loads the saved position and waits for you to press play.
 **Restart lesson** starts a fresh session and plays from the first segment.
 After completing the lesson, **Replay last segment** is also available.
 
+## Course tutor integration
+
+The website uses the same lesson session, microphone input and audio player for
+the Python course pipeline. Python owns transcription, retrieval, answering and
+speech synthesis. The website adds no classification or answer-checking calls.
+
+To enable course mode later, install `tools/retrieval/requirements.txt` in the
+backend environment, then configure these values in the ignored repository `.env`:
+
+```dotenv
+RAHBAR_TUTOR_MODE=course
+RAHBAR_COURSE_INDEX_DIRECTORY=education_data/retrieval-index
+RAHBAR_RAG_MODELS=gemini-3.5-flash-lite
+```
+
+The directory must contain matching `index.json`, `validation.json` and
+`passages.jsonl`. Its manifest supplies the pinned embedding revision. For a
+hosted index, use the existing `RAHBAR_QDRANT_URL` and `RAHBAR_QDRANT_API_KEY`
+settings. Existing Gemini and ElevenLabs settings supply answering and speech.
+Use a current, project-approved model allowlist; the model above was used for
+local integration testing. Provider cooldown/error reporting and citation failures
+on relay-to-fuse follow-ups remain backend follow-ups.
+No index is built or uploaded at website startup. Course mode fails startup if
+its configuration is incomplete, rather than silently using the relay selector.
+Without an index directory, existing relay mode remains available. Explicit
+`RAHBAR_TUTOR_MODE=relay` also selects it. `/health/live` reports `answer_mode`.
+
+Lesson provenance comes from the prepared lesson and its retained source file,
+including the exact source topics and source-file hash. Connection owners acquire
+the Python lesson cache on entry and release it on disconnect. Shutdown drains
+connections and the pipeline before closing the index and shared HTTP client.
+
+Conversation is held only in process memory, separate from the saved lesson
+cursor. Up to four complete question and reply pairs are included in each turn,
+within an 8 KB text budget. A reply becomes confirmed context only after matching
+playback-started and playback-ended acknowledgements. Failed, cancelled and
+interrupted replies are excluded. The original question remains pending across
+confirmed clarification replies until a non-clarification reply completes.
+
+Clarification waits for the student to reply in the chat, including after a
+reconnect. Other responses offer **Continue lesson** when playback finishes.
+History survives a short reconnect to the same session, expires after 30 minutes
+of inactivity, and is cleared on server shutdown. At most 256 conversations are
+retained; idle sessions may be evicted earlier under capacity pressure.
+This does not change WhatsApp history or create database tables.
+
+The existing answering call selects `response_language` in its internal
+`Decision`/`FinalDecision` JSON. Pure English questions receive English replies.
+Urdu, Roman Urdu and mixed questions receive Urdu-script explanations with English
+technical terms. Clarification selections retain the language of the resolved
+original question; a new English question can switch back to English. This adds
+no classification call. Reply scripts are validated, fixed refusals follow the
+selected language, and speech synthesis uses the generated reply's locale.
+
 ## Production build check
 
 ```powershell

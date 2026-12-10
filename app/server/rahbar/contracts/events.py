@@ -104,8 +104,12 @@ class Playback(Model):
 
 
 class TurnCompleted(Model):
-    outcome: Literal["answered", "refused", "cancelled", "failed"]
+    outcome: Literal["answered", "social", "clarification", "refused", "cancelled", "failed"]
     restart_sentence_id: ID | None = None
+
+
+class PlaybackEnded(Playback):
+    continue_lesson: bool = True
 
 
 class VivaState(Model):
@@ -141,7 +145,7 @@ CLIENT_PAYLOADS: dict[str, type[BaseModel]] = {
     "question.text": TextQuestion,
     "viva.control": VivaControl,
     "playback.started": Playback,
-    "playback.ended": Playback,
+    "playback.ended": PlaybackEnded,
     "playback.interrupted": Playback,
 }
 SERVER_PAYLOADS: dict[str, type[BaseModel]] = {

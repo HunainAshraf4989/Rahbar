@@ -2,13 +2,13 @@ import type {
   ApprovedSentence, AssetManifest, AudioChunkEvent, AudioEndEvent, AudioInputEvent,
   AudioStartEvent, ErrorEvent, LessonControlEvent, PlaybackEndedEvent, PlaybackStartedEvent,
   PreparedLesson, QuestionTextEvent, SentenceApprovedEvent, SessionCreate, SessionState, SessionStateEvent,
-  SpeechEndEvent, SpeechStartEvent, TranscriptFinalEvent, TurnStartedEvent,
+  SpeechEndEvent, SpeechStartEvent, TranscriptFinalEvent, TurnStartedEvent, TurnCompletedEvent,
 } from './api/contracts.generated';
 import { encodePcm, pcmWave } from './audio';
 import type { MicVAD } from '@ricky0123/vad-web';
 
 type Incoming = SessionStateEvent | TurnStartedEvent | SentenceApprovedEvent | AudioStartEvent
-  | AudioChunkEvent | AudioEndEvent | ErrorEvent | TranscriptFinalEvent;
+  | AudioChunkEvent | AudioEndEvent | ErrorEvent | TranscriptFinalEvent | TurnCompletedEvent;
 type Outgoing = LessonControlEvent | PlaybackStartedEvent | PlaybackEndedEvent
   | SpeechStartEvent | SpeechEndEvent | AudioInputEvent | QuestionTextEvent;
 type Payload<K extends Outgoing['type']> = Extract<Outgoing, {type: K}>['payload'];
@@ -35,6 +35,7 @@ export interface PlayerState {
   messages: ChatMessage[];
   playingMessageId?: string;
   waitingToContinue?: boolean;
+  awaitingClarification?: boolean;
   issue?: Issue;
   microphone: 'off' | 'starting' | 'on';
 }
@@ -93,7 +94,8 @@ export class RelayPlayer {
   async connect(mode: 'resume' | 'restart' = 'resume') {
     this.close();
     if (mode === 'restart') this.primeMedia();
-    this.set({ phase: 'connecting', issue: undefined, session: undefined, completed: undefined, waitingToContinue: false });
+    this.set({ phase: 'connecting', issue: undefined, session: undefined, completed: undefined,
+      waitingToContinue: false, awaitingClarification: false });
     const abort = new AbortController();
     this.abort = abort;
     const timeout = setTimeout(() => abort.abort(), 10_000);
@@ -197,6 +199,7 @@ export class RelayPlayer {
   }
 
   play() {
+    if (this.state.awaitingClarification) return;
     if (this.state.phase !== 'ready' && this.state.phase !== 'complete') return;
     this.primeMedia();
     this.startPlayback(this.state.phase === 'complete' ? 'repeat' : 'play');
@@ -277,7 +280,10 @@ export class RelayPlayer {
       this.resetTurn();
       this.pausePending = this.playRequested = false;
       this.pauseGeneration = undefined;
-      this.set({ session: event.payload, completed: undefined, phase: event.payload.cursor.restart_sentence_id ? 'ready' : 'complete' });
+      this.set({ session: event.payload, completed: undefined,
+        awaitingClarification: event.payload.awaiting_clarification,
+        ...(event.payload.awaiting_clarification ? { waitingToContinue: false } : {}),
+        phase: event.payload.awaiting_clarification || event.payload.cursor.restart_sentence_id ? 'ready' : 'complete' });
       if (!event.payload.cursor.restart_sentence_id) this.stopMic();
       return;
     }
@@ -318,6 +324,9 @@ export class RelayPlayer {
       || event.turn_id !== this.turn || event.generation !== this.generation) return;
 
     switch (event.type) {
+      case 'turn.completed':
+        this.set({ awaitingClarification: event.payload.outcome === 'clarification' });
+        break;
       case 'sentence.approved':
         this.approved = event.payload;
         break;
@@ -395,10 +404,9 @@ export class RelayPlayer {
     this.media.onended = () => {
       if (this.mediaUrl !== url || !started) return;
       this.stopOutput();
-      this.set({ phase: 'loading', waitingToContinue: isAnswer });
-      this.send('playback.ended', { ...identity, client_monotonic_ms: performance.now(), interrupted_sample: null }, turn);
-      // Keep the reply acknowledgment and fence any automatic lesson turn until Continue.
-      if (isAnswer) this.pause();
+      this.set({ phase: 'loading', waitingToContinue: isAnswer && !this.state.awaitingClarification });
+      this.send('playback.ended', { ...identity, client_monotonic_ms: performance.now(),
+        interrupted_sample: null, continue_lesson: !isAnswer }, turn);
     };
     this.media.onerror = () => { if (this.mediaUrl === url) this.failPlayback(); };
     void this.media.play().catch(() => { if (this.mediaUrl === url) this.failPlayback(); });
