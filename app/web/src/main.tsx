@@ -157,7 +157,7 @@ function Lesson({ language }: { language: Language }) {
     "thinking",
   ].includes(phase);
   const isComplete = phase === "complete";
-  const canPlay = phase === "ready" || isComplete || isPlaying;
+  const canPlay = isPlaying || (!state.awaitingClarification && (phase === "ready" || isComplete));
   const PlayIcon = isPlaying ? Pause : isComplete ? RotateCcw : Play;
   const canContinue = phase === "ready" && state.waitingToContinue;
   const controlLabel = isPlaying
@@ -266,7 +266,9 @@ function Lesson({ language }: { language: Language }) {
                 ) : (
                   <span className="status-dot" />
                 )}
-                {t.status[phase]}
+                {state.awaitingClarification && phase === "ready"
+                  ? language === "ur" ? "آپ کے جواب کا انتظار ہے" : "Waiting for your reply"
+                  : t.status[phase]}
               </span>
             )}
           </div>
