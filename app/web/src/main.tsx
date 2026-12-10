@@ -98,20 +98,6 @@ function Course({ language }: { language: Language }) {
             <img src={relayPreview} alt={t.shortTitle} />
           </div>
         </article>
-        <div className="course-details">
-          <span>
-            <AudioLines size={17} aria-hidden="true" />
-            {language === "ur" ? "آواز کے ساتھ سیکھیں" : "Guided narration"}
-          </span>
-          <span>
-            <BookOpen size={17} aria-hidden="true" />
-            {language === "ur" ? "اردو اور انگریزی" : "Urdu & English"}
-          </span>
-          <span>
-            <ClipboardCheck size={17} aria-hidden="true" />
-            {language === "ur" ? "مشقی کوئز" : "Practice quiz"}
-          </span>
-        </div>
       </section>
     </main>
   );
