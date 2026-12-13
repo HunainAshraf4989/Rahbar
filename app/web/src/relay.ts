@@ -42,7 +42,7 @@ export interface PlayerState {
 
 const lessonPath = '/dev/lecture';
 const sessionPath = lessonPath + '/sessions';
-const storageKey = 'rahbar.relay.session';
+
 export const maxQuestionLength = 1000;
 export const initialPlayerState: PlayerState = { phase: 'connecting', microphone: 'off', messages: [] };
 
@@ -84,7 +84,8 @@ export class RelayPlayer {
     id: string; sentence: ApprovedSentence; chunks: Uint8Array<ArrayBuffer>[]; bytes: number;
   };
 
-  constructor(private update: (state: PlayerState) => void) {}
+  constructor(private update: (state: PlayerState) => void,
+    private lessonKey: string, private courseId: string) {}
 
   private set(patch: Partial<PlayerState>) {
     this.state = { ...this.state, ...patch };
@@ -98,11 +99,13 @@ export class RelayPlayer {
       waitingToContinue: false, awaitingClarification: false });
     const abort = new AbortController();
     this.abort = abort;
-    const timeout = setTimeout(() => abort.abort(), 10_000);
+    const timeout = setTimeout(() => abort.abort(), 90_000);
+    const query = '?lesson=' + encodeURIComponent(this.lessonKey);
+    const storageKey = 'rahbar.lesson.' + this.lessonKey + '.session';
     try {
       const [lesson, asset] = await Promise.all([
-        fetchJson<PreparedLesson>(lessonPath, { signal: abort.signal }),
-        fetchJson<AssetManifest>(lessonPath + '/asset', { signal: abort.signal }),
+        fetchJson<PreparedLesson>(lessonPath + query, { signal: abort.signal }),
+        fetchJson<AssetManifest>(lessonPath + '/asset' + query, { signal: abort.signal }),
       ]);
       if (this.abort !== abort) return;
       this.set({ lesson, asset });
@@ -110,7 +113,7 @@ export class RelayPlayer {
       let session: SessionState | undefined;
       if (saved) {
         try {
-          session = await fetchJson<SessionState>(sessionPath + '/' + encodeURIComponent(saved), { signal: abort.signal });
+          session = await fetchJson<SessionState>(sessionPath + '/' + encodeURIComponent(saved) + query, { signal: abort.signal });
           if (session.cursor.lesson_version !== lesson.lesson_version) session = undefined;
         } catch (error) {
           if (!(error instanceof Error) || !['404', '409'].includes(error.message)) throw error;
@@ -118,16 +121,16 @@ export class RelayPlayer {
       }
       if (!session) {
         const selection: SessionCreate = {
-          course_id: 'relay-demo', unit_id: lesson.unit_id, lesson_id: lesson.lesson_id,
+          course_id: this.courseId, unit_id: lesson.unit_id, lesson_id: lesson.lesson_id,
           content_version: lesson.content_version, protocol: 'rahbar.v1', visuals: true,
         };
-        session = await fetchJson<SessionState>(sessionPath, {
+        session = await fetchJson<SessionState>(sessionPath + query, {
           method: 'POST', signal: abort.signal,
           headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(selection),
         });
       }
       if (this.abort !== abort) return;
-      const url = new URL(sessionPath + '/' + encodeURIComponent(session.session_id) + '/events', location.href);
+      const url = new URL(sessionPath + '/' + encodeURIComponent(session.session_id) + '/events' + query, location.href);
       url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const socket = new WebSocket(url);
       this.socket = socket;

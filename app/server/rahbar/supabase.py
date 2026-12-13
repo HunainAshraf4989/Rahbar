@@ -29,6 +29,8 @@ class StorageError(RuntimeError):
 
 
 class PostgresSessionStore(SessionStore):
+    course_id = "relay-demo"
+
     def __init__(self, settings: SupabaseSettings) -> None:
         try:
             self.pool = ThreadedConnectionPool(
@@ -75,7 +77,7 @@ class PostgresSessionStore(SessionStore):
                         "JOIN rahbar.unit_versions u USING(unit_version_id) "
                         "JOIN rahbar.course_releases r USING(release_id) WHERE r.course_key=%s "
                         "AND r.content_version=%s AND u.unit_key=%s AND l.lesson_key=%s AND l.lesson_version=%s",
-                        ("relay-demo", lesson.content_version, lesson.unit_id, lesson.lesson_id, lesson.lesson_version))
+                        (self.course_id, lesson.content_version, lesson.unit_id, lesson.lesson_id, lesson.lesson_version))
             row = cur.fetchone()
             if row is None:
                 raise StorageError("Imported lesson version is missing")
@@ -136,7 +138,9 @@ class PostgresSessionStore(SessionStore):
                         "JOIN rahbar.course_releases r USING(release_id) WHERE e.session_id=%s "
                         "AND e.mode='tutor' AND e.ended_at IS NULL", (sid,))
             row = cur.fetchone()
-            if row is None:
+            if row is None or (row[10], row[11], row[12], row[13], row[14]) != (
+                    self.lesson.lesson_version, self.lesson.lesson_id, self.lesson.unit_id,
+                    self.lesson.content_version, self.course_id):
                 raise KeyError(session_id)
         target = next((s.visual_target for s in self.lesson.sentences if s.sentence_id == row[5]), None)
         return SessionState(
@@ -152,14 +156,15 @@ class PostgresSessionStore(SessionStore):
 
 
 def prepare_cloud_lesson(settings: SupabaseSettings, cache: Path,
-                         store: PostgresSessionStore) -> Path:
+                         store: PostgresSessionStore, *, release: tuple[str, str] | None = None,
+                         preview_only: bool = False) -> Path:
     """Materialize immutable, checksum-verified private content for realtime playback."""
     try:
-        reference, checksum = store.release()
+        reference, checksum = release or store.release()
         if not reference.startswith("supabase://rahbar-content/") or not re.fullmatch(r"[a-f0-9]{64}", checksum):
             raise StorageError("Invalid lesson manifest reference")
         key = reference.removeprefix("supabase://rahbar-content/")
-        if ".." in PurePosixPath(key).parts or not key.endswith("/manifest.json"):
+        if not re.fullmatch(r"[A-Za-z0-9_./-]+", key) or ".." in PurePosixPath(key).parts or not key.endswith("/manifest.json"):
             raise StorageError("Invalid lesson manifest path")
         prefix = key.removesuffix("/manifest.json")
         headers = {"apikey": settings.secret_key}
@@ -183,10 +188,22 @@ def prepare_cloud_lesson(settings: SupabaseSettings, cache: Path,
 
             root = cache / checksum
             manifest = json.loads(download(key, root / "manifest.json", checksum))
+            if preview_only:
+                asset = json.loads(download(prefix + "/asset.json", root / "asset.json",
+                                           manifest["files"]["asset.json"]["sha256"]))
+                image = Path(asset["views"][0]["image"]).name
+                name = "assets/" + image
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+[.](jpg|jpeg|png|webp)", image):
+                    raise StorageError("Invalid preview")
+                destination = root / "asset_gen/out" / image
+                download(prefix + "/" + name, destination, manifest["files"][name]["sha256"])
+                return destination
             for name, metadata in manifest["files"].items():
                 parts = PurePosixPath(name).parts
-                if ".." in parts or PurePosixPath(name).is_absolute() or "\\" in name:
+                if not re.fullmatch(r"[A-Za-z0-9_./-]+", name) or ".." in parts or PurePosixPath(name).is_absolute() or "\\" in name:
                     raise StorageError("Invalid content path")
+                if len(parts) > 2 or (len(parts) == 2 and parts[0] not in {"assets", "audio"}):
+                    raise StorageError("Invalid content directory")
                 if name.startswith("audio/"):
                     destination = root / ".cache/relay-lecture" / name.removeprefix("audio/")
                 elif name.startswith("assets/"):

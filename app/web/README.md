@@ -1,7 +1,8 @@
 # Rahbar web
 
-This React app is the local Auto Electrician course and relay lesson player.
-It uses the existing relay HTTP and WebSocket API.
+The web player uses the published Supabase catalogue in course mode. The local
+relay demo still works without cloud storage. See [publishing lessons](../../tools/LESSONS.md)
+for the migration, bundle layout and import command.
 
 ## Run locally
 

@@ -66,9 +66,7 @@ def load_course_index(directory: Path, root: Path) -> Any:
 
 
 @asynccontextmanager
-async def course_tutor(root: Path, content_root: Path, directory: Path,
-                       settings: Settings, client: httpx.AsyncClient,
-                       lesson: PreparedLesson) -> AsyncIterator[tuple[Pipeline, TeachingContext]]:
+async def shared_index(root: Path, directory: Path) -> AsyncIterator[Any]:
     loading = asyncio.create_task(asyncio.to_thread(load_course_index, directory, root))
     try:
         index = await asyncio.shield(loading)
@@ -76,8 +74,17 @@ async def course_tutor(root: Path, content_root: Path, directory: Path,
         index = await loading
         await asyncio.to_thread(index.client.close)
         raise
-    pipeline = None
     try:
+        yield index
+    finally:
+        await asyncio.to_thread(index.client.close)
+
+
+@asynccontextmanager
+async def course_tutor(root: Path, content_root: Path, directory: Path,
+                       settings: Settings, client: httpx.AsyncClient,
+                       lesson: PreparedLesson) -> AsyncIterator[tuple[Pipeline, TeachingContext]]:
+    async with shared_index(root, directory) as index:
         retrieval = load_retrieval_settings(root)
         teaching = lesson_teaching(lesson)
         source = relay_content(content_root)
@@ -85,10 +92,7 @@ async def course_tutor(root: Path, content_root: Path, directory: Path,
             router=GeminiRouter(client, retrieval.gemini_api_key, list(retrieval.models)),
             index=index, teaching=teaching, source_topics={entry.source.topic for entry in source.entries},
             source_hash=source.source_file_sha256, log_directory=root / ".cache/logs")
-        yield pipeline, teaching
-    finally:
         try:
-            if pipeline is not None:
-                await pipeline.close()
+            yield pipeline, teaching
         finally:
-            await asyncio.to_thread(index.client.close)
+            await pipeline.close()

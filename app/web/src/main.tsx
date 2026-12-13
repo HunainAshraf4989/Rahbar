@@ -30,7 +30,7 @@ import "@fontsource/ibm-plex-sans/700.css";
 import { MotionConfig, motion } from "motion/react";
 import "@fontsource/noto-naskh-arabic/400.css";
 import "@fontsource/noto-naskh-arabic/700.css";
-import relayPreview from "../../../asset_gen/out/relay_4pin_cutaway.png";
+import { clearLessonData, labels, useCatalog, type Entry } from "./catalog";
 import { Diagram } from "./Diagram";
 import { Platform } from "./Platform";
 import { BookWelcome } from "./BookWelcome";
@@ -67,43 +67,49 @@ function MixedText({ text }: { text: string }) {
   );
 }
 
-function Course({ language }: { language: Language }) {
+function Course({ language, selected }: { language: Language; selected?: string }) {
+  const { items, failed } = useCatalog(selected === undefined);
+  const ur = language === "ur";
   const t = copy[language];
-  const Forward = language === "ur" ? ArrowLeft : ArrowRight;
+  const Forward = ur ? ArrowLeft : ArrowRight;
+  const item = selected !== undefined && items?.find(row => !selected || row.id === selected);
+  if (item) return <Lesson key={item.id} language={language} item={item} />;
+  const unavailable = failed || (selected !== undefined && items);
   return (
     <main className="shell course-page" id="main">
       <div className="page-heading">
-        <h1>{language === "ur" ? "میرے کورسز" : "My Courses"}</h1>
-        <p>{t.courseDescription}</p>
+        <h1>{ur ? "میرے کورسز" : "My Courses"}</h1>
+        {unavailable ? <p role="alert">{ur ? "سبق دستیاب نہیں ہے۔" : "Lesson unavailable."} <a href="#course">{t.back}</a></p>
+          : !items ? <p role="status">{ur ? "اسباق لوڈ ہو رہے ہیں…" : "Loading lessons…"}</p>
+          : !items.length && <p>{ur ? "ابھی کوئی سبق شائع نہیں ہوا۔" : "No lessons published yet."}</p>}
       </div>
-      <section className="course-section" aria-labelledby="course-title">
-        <h2 id="course-title">
-          <BookOpen size={20} aria-hidden="true" />
-          {t.course}
-        </h2>
-        <article className="course-card">
-          <div className="course-copy">
-            <div className="lesson-kind">
-              <AudioLines size={19} aria-hidden="true" />
-              {t.voice}
+      {items?.map((row, index) => {
+        const text = labels(row, language);
+        return <section key={row.id} className="course-section">
+          {items[index - 1]?.course_id !== row.course_id && <h2><BookOpen size={20} aria-hidden="true" />{text.course}</h2>}
+          <article className="course-card">
+            <div className="course-copy">
+              <div className="lesson-kind"><AudioLines size={19} aria-hidden="true" />{t.voice}</div>
+              <h2>{text.title}</h2>
+              {text.description && <p>{text.description}</p>}
+              <a href={"#lesson/" + row.id} className="button primary">
+                {t.open}<Forward size={18} aria-hidden="true" />
+              </a>
             </div>
-            <h2>{t.title}</h2>
-            <p>{t.lessonDescription}</p>
-            <a href="#lesson" className="button primary">
-              {t.open}
-              <Forward size={18} aria-hidden="true" />
-            </a>
-          </div>
-          <div className="course-art">
-            <img src={relayPreview} alt={t.shortTitle} />
-          </div>
-        </article>
-      </section>
+            <div className="course-art">
+              <img loading="lazy" src={"/dev/lecture/preview?lesson=" + row.id} alt=""
+                onError={event => { event.currentTarget.hidden = true; }} />
+            </div>
+          </article>
+        </section>;
+      })}
     </main>
   );
 }
 
-function Lesson({ language }: { language: Language }) {
+function Lesson({ language, item }: { language: Language; item: Entry }) {
+  const text = labels(item, language);
+  useEffect(() => { document.title = text.title + " · " + copy[language].brand; }, [text.title, language]);
   const t = copy[language];
   const [state, setState] = useState(initialPlayerState);
   const [question, setQuestion] = useState("");
@@ -113,14 +119,14 @@ function Lesson({ language }: { language: Language }) {
   const Back = language === "ur" ? ArrowRight : ArrowLeft;
 
   useEffect(() => {
-    const client = new RelayPlayer(setState);
+    const client = new RelayPlayer(setState, item.id, item.course_id);
     player.current = client;
     void client.connect();
     return () => {
       player.current = null;
       client.close();
     };
-  }, []);
+  }, [item.id, item.course_id]);
 
   const { lesson, phase, session, active, messages } = state;
   const activeId = phase === "lesson" ? active?.sentence_id : undefined;
@@ -141,14 +147,15 @@ function Lesson({ language }: { language: Language }) {
   const position = current || Math.min(completed + 1, total);
   useEffect(() => {
     if (!lesson || !session) return;
+    sessionStorage.setItem("rahbar.lesson.last", item.id);
     const previous = Number(
-      sessionStorage.getItem("rahbar.preview.lessonProgress") ?? 0,
+      sessionStorage.getItem("rahbar.lesson." + item.id + ".progress") ?? 0,
     );
     sessionStorage.setItem(
-      "rahbar.preview.lessonProgress",
+      "rahbar.lesson." + item.id + ".progress",
       String(Math.max(previous, completed)),
     );
-  }, [completed, lesson, session]);
+  }, [completed, lesson, session, item.id]);
   const isPlaying = [
     "lesson",
     "answer",
@@ -213,19 +220,19 @@ function Lesson({ language }: { language: Language }) {
       <nav className="breadcrumb" aria-label={t.courses}>
         <a href="#course" aria-label={t.back}>
           <Back size={16} aria-hidden="true" />
-          {t.course}
+          {text.course}
         </a>
         <ChevronRight
           size={14}
           className="breadcrumb-chevron"
           aria-hidden="true"
         />
-        <span>{t.shortTitle}</span>
+        <span>{text.title}</span>
       </nav>
       <div className="lesson-heading page-heading">
         <div>
-          <h1>{t.title}</h1>
-          <p>{t.lessonDescription}</p>
+          <h1>{text.title}</h1>
+          {text.description && <p>{text.description}</p>}
         </div>
         <span className="draft">{t.draft}</span>
       </div>
@@ -462,7 +469,7 @@ function App() {
   const [expanded, setExpanded] = useState(
     () => !matchMedia("(max-width: 720px)").matches,
   );
-  const isLesson = route === "#lesson";
+  const isLesson = route === "#lesson" || route.startsWith("#lesson/");
   const platform =
     route === "#quiz"
       ? "quizzes"
@@ -558,6 +565,7 @@ function App() {
         "rahbar.relay.session",
       ])
         sessionStorage.removeItem(key);
+      clearLessonData();
       setAccount(null);
       location.replace("#login");
     } catch {
@@ -584,7 +592,7 @@ function App() {
 
   useEffect(() => {
     const heading = document.querySelector("main h1");
-    document.title = (heading?.textContent ?? t.course) + " · " + t.brand;
+    document.title = (heading?.textContent ?? t.courses) + " · " + t.brand;
   }, [route, t, checkingAccount, checkedRoute]);
 
   useEffect(() => {
@@ -750,7 +758,7 @@ function App() {
             }}
           />
         ) : isLesson ? (
-          <Lesson language={language} />
+          <Course key={route} language={language} selected={route.slice(8)} />
         ) : (
           <motion.div
             key={route}
