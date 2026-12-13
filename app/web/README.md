@@ -134,3 +134,9 @@ eight or more characters, an uppercase letter, and a special character.
 Drag the diagram or use the rotation buttons while the tutor speaks. Each
 rendered angle uses its matching outline, so a part is highlighted only when
 visible from that angle.
+
+### Account security and deployment
+
+Account mutations require the configured exact Origin and JSON (except logout), with a 4 KiB actual-body limit and a ten-second upload deadline. Sensitive responses use no-store. Account cookies are HttpOnly, SameSite=Strict, and Secure when RAHBAR_WEB_ORIGIN uses HTTPS. The API adds nosniff, frame denial, referrer policy and HTTPS-only HSTS. Vite development/preview adds the corresponding browser headers; the production static host must configure these headers itself, including a tested Content-Security-Policy for the microphone worklet/WASM and WebSocket origins.
+
+Production follow-ups: terminate HTTPS at the trusted proxy, preserve Origin, restrict trusted forwarded IPs, and replace the in-process throttle with a shared limiter before multiple workers/replicas. Email/phone ownership verification, secure account recovery and MFA are not implemented. Signup phone matching is not proof of ownership. The existing product policy remains eight characters plus uppercase and special character; it is not a claim of full OWASP/NIST password-policy compliance. No passwords or session tokens belong in client storage or logs.

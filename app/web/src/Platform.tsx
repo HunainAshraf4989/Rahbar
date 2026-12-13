@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   AudioLines,
@@ -72,10 +72,17 @@ export function Platform({
     signup: t("Sign up", "اکاؤنٹ بنائیں"),
   }[page];
   const auth = page === "login" || page === "signup";
+  const authRequest = useRef<AbortController | null>(null);
+  const errorNotice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => () => authRequest.current?.abort(), []);
+  useEffect(() => { if (error) errorNotice.current?.focus(); }, [error]);
 
   async function authenticate(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
+    const controller = new AbortController();
+    authRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort("timeout"), 20000);
     setPending(true);
     setError(undefined);
     try {
@@ -83,6 +90,8 @@ export function Platform({
         "/api/v1/auth/" + (page === "signup" ? "register" : "login"),
         {
           method: "POST",
+          signal: controller.signal,
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: email.trim(),
@@ -107,8 +116,10 @@ export function Platform({
       setPassword("");
       location.hash = "dashboard";
     } catch {
-      setError(503);
+      if (!controller.signal.aborted || controller.signal.reason === "timeout") setError(503);
     } finally {
+      window.clearTimeout(timeout);
+      authRequest.current = null;
       setPending(false);
     }
   }
@@ -294,6 +305,7 @@ export function Platform({
       {auth && (
         <form
           className="auth-form"
+          aria-busy={pending}
           onSubmit={(event) => void authenticate(event)}
         >
           {page === "signup" && (
@@ -303,6 +315,7 @@ export function Platform({
                 type="text"
                 required
                 maxLength={120}
+                name="name"
                 autoComplete="name"
                 placeholder={t("Enter your full name", "اپنا پورا نام درج کریں")}
                 dir="auto"
@@ -317,7 +330,11 @@ export function Platform({
               type="email"
               dir="ltr"
               required
-              autoComplete="email"
+              name="email"
+              maxLength={254}
+              autoCapitalize="none"
+              spellCheck={false}
+              autoComplete="username"
               placeholder="you@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -330,6 +347,7 @@ export function Platform({
                 type="tel"
                 required
                 maxLength={40}
+                name="phone"
                 autoComplete="tel"
                 inputMode="tel"
                 dir="ltr"
@@ -351,6 +369,7 @@ export function Platform({
           <div className="password-field">
             <input
               id="account-password"
+              name="password"
               type={showPassword ? "text" : "password"}
               placeholder={page === "signup"
                 ? t("Create a password", "پاس ورڈ بنائیں")
@@ -379,6 +398,8 @@ export function Platform({
                   ? t("Hide password", "پاس ورڈ چھپائیں")
                   : t("Show password", "پاس ورڈ دکھائیں")
               }
+              aria-pressed={showPassword}
+              aria-controls="account-password"
               onClick={() => setShowPassword((value) => !value)}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -408,7 +429,7 @@ export function Platform({
         </form>
       )}
       {error && (
-        <p className="notice" role="alert">
+        <p className="notice" role="alert" tabIndex={-1} ref={errorNotice}>
           {error === 401
             ? t("Email or password is incorrect.", "ای میل یا پاس ورڈ غلط ہے۔")
             : error === 429
