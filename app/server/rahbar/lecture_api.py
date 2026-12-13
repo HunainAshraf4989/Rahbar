@@ -20,15 +20,21 @@ from rahbar.engine.sessions import LectureConnection, SessionStore
 
 class LectureGateway:
     def __init__(self, root: Path, directory: Path, pipeline: Pipeline,
-                 store: SessionStore | None = None) -> None:
+                 store: SessionStore | None = None, *,
+                 prepared: tuple[PreparedLesson, AssetManifest] | None = None,
+                 course_id: str = "relay-demo") -> None:
+        self.course_id = course_id
         self.directory, self.pipeline = directory, pipeline
-        self.asset = relay_asset(root)
-        expected = relay_lesson(self.asset, root)
-        self.lesson = PreparedLesson.model_validate_json((directory / "lesson.json").read_text())
-        stripped = self.lesson.model_copy(update={"sentences": [
-            s.model_copy(update={"audio": None}) for s in self.lesson.sentences]})
-        if stripped != expected:
-            raise InputError("Prepared lesson is stale; run prepare_lecture.py")
+        if prepared:
+            self.lesson, self.asset = prepared
+        else:
+            self.asset = relay_asset(root)
+            expected = relay_lesson(self.asset, root)
+            self.lesson = PreparedLesson.model_validate_json((directory / "lesson.json").read_text())
+            stripped = self.lesson.model_copy(update={"sentences": [
+                s.model_copy(update={"audio": None}) for s in self.lesson.sentences]})
+            if stripped != expected:
+                raise InputError("Prepared lesson is stale; run prepare_lecture.py")
         self.audio_files = {}
         for sentence in self.lesson.sentences:
             if sentence.audio is None:
@@ -41,7 +47,7 @@ class LectureGateway:
             if hashlib.sha256(path.read_bytes()).hexdigest() != path.with_suffix(".sha256").read_text():
                 raise InputError("Corrupt baked audio")
             self.audio_files[name] = path
-        self.asset_files = {Path(url).name: root / "asset_gen/out" / Path(url).name
+        self.asset_files = {Path(url.split("?")[0]).name: root / "asset_gen/out" / Path(url.split("?")[0]).name
                             for view in self.asset.views for url in (view.image, view.overlay)}
         self.store = store if store is not None else SessionStore(directory / "sessions.sqlite3")
         self.connections: dict[str, LectureConnection] = {}
@@ -96,38 +102,75 @@ class LectureGateway:
 def register_lecture_routes(app: FastAPI) -> None:
     router = APIRouter()
 
-    def gateway(request: Request | WebSocket) -> LectureGateway:
+    async def gateway(request: Request | WebSocket) -> LectureGateway:
+        catalog = getattr(request.app.state, "catalog", None)
+        key = request.query_params.get("lesson")
+        if catalog is not None:
+            return await catalog.resolve(key)
+        if key is not None and key != "local":
+            raise HTTPException(404, "lesson_not_found")
         value: LectureGateway | None = getattr(request.app.state, "lecture", None)
         if value is None or value.closed:
             raise HTTPException(503, "lecture_not_prepared")
         return value
 
+    @router.get("/dev/lecture/catalog")
+    async def catalog_entries(request: Request) -> list[dict[str, object]]:
+        catalog = getattr(request.app.state, "catalog", None)
+        if catalog is not None:
+            return [row.summary() for row in await catalog.listing()]
+        service = await gateway(request)
+        return [dict(id="local", course_id=service.course_id, lesson_id=service.lesson.lesson_id,
+                     count=len(service.lesson.sentences), version=service.lesson.lesson_version)]
+
+    @router.get("/dev/lecture/preview")
+    async def preview(request: Request) -> FileResponse:
+        catalog = getattr(request.app.state, "catalog", None)
+        if catalog is not None:
+            path = await catalog.preview(request.query_params.get("lesson"))
+        else:
+            service = await gateway(request)
+            path = service.asset_files[Path(service.asset.views[0].image).name]
+        return FileResponse(path)
+
     @router.get("/dev/lecture", response_model=PreparedLesson)
     async def lesson(request: Request) -> PreparedLesson:
-        return gateway(request).lesson
+        service = await gateway(request)
+        key = request.query_params.get("lesson")
+        if key is None:
+            return service.lesson
+        sentences = []
+        for sentence in service.lesson.sentences:
+            if sentence.audio is None:
+                raise HTTPException(503, "missing_audio")
+            path = f"/dev/lesson-audio/{sentence.audio.bake_hash}.wav?lesson={key}"
+            audio = sentence.audio.model_copy(update={"path": path})
+            sentences.append(sentence.model_copy(update={"audio": audio}))
+        return service.lesson.model_copy(update={"sentences": sentences})
 
     @router.get("/dev/lecture/asset", response_model=AssetManifest)
     async def asset(request: Request) -> AssetManifest:
-        return gateway(request).asset
+        return (await gateway(request)).asset
 
     @router.get("/dev/lesson-audio/{filename}")
     async def audio(filename: str, request: Request) -> FileResponse:
-        path = gateway(request).audio_files.get(filename)
+        path = (await gateway(request)).audio_files.get(filename)
         if path is None:
             raise HTTPException(404, "audio_not_found")
         return FileResponse(path, media_type="audio/wav")
 
     @router.get("/dev/assets/{filename}")
     async def asset_file(filename: str, request: Request) -> FileResponse:
-        path = gateway(request).asset_files.get(filename)
+        path = (await gateway(request)).asset_files.get(filename)
         if path is None:
             raise HTTPException(404, "asset_not_found")
-        return FileResponse(path)
+        return FileResponse(path, headers={"Content-Security-Policy": "default-src 'none'; sandbox",
+                                           "X-Content-Type-Options": "nosniff"})
 
     @router.post("/dev/lecture/sessions", response_model=SessionState, status_code=201)
     async def create(selection: SessionCreate, request: Request) -> SessionState:
-        service = gateway(request)
-        expected = ("relay-demo", service.lesson.content_version,
+        service = await gateway(request)
+        expected = (service.course_id, service.lesson.content_version,
                     service.lesson.unit_id, service.lesson.lesson_id)
         if (selection.course_id, selection.content_version,
                 selection.unit_id, selection.lesson_id) != expected:
@@ -136,12 +179,12 @@ def register_lecture_routes(app: FastAPI) -> None:
 
     @router.get("/dev/lecture/sessions/{session_id}", response_model=SessionState)
     async def session(session_id: str, request: Request) -> SessionState:
-        return await gateway(request).state(session_id)
+        return await (await gateway(request)).state(session_id)
 
     @router.websocket("/dev/lecture/sessions/{session_id}/events")
     async def events(socket: WebSocket, session_id: str) -> None:
         try:
-            service = gateway(socket)
+            service = await gateway(socket)
             await service.state(session_id)
         except HTTPException:
             await socket.close(code=1008)

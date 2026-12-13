@@ -35,6 +35,8 @@ from rahbar.engine.runtime import ProviderError
 class SessionStore:
     """Persist only cursor/context metadata, never learner audio or transcripts."""
 
+    course_id = "relay-demo"
+
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -56,7 +58,7 @@ class SessionStore:
     def create(self, lesson: PreparedLesson, visuals: bool) -> SessionState:
         state = SessionState(
             session_id=uuid4().hex, connection_epoch=uuid4().hex, generation=0, paused=True,
-            context=TeachingContext(course_id="relay-demo", content_version=lesson.content_version,
+            context=TeachingContext(course_id=self.course_id, content_version=lesson.content_version,
                                     unit_id=lesson.unit_id, lesson_id=lesson.lesson_id, mode="tutor"),
             cursor=LessonCursor(cursor_id=uuid4().hex, revision=0, unit_id=lesson.unit_id,
                                 content_version=lesson.content_version, lesson_id=lesson.lesson_id,

@@ -11,8 +11,9 @@ import httpx
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from rahbar.bootstrap import build_pipeline
-from rahbar.config import SupabaseSettings, load_settings, load_supabase_settings
+from rahbar.bootstrap import build_course_pipeline, build_pipeline
+from rahbar.catalog import Catalog
+from rahbar.config import SupabaseSettings, load_retrieval_settings, load_settings, load_supabase_settings
 from rahbar.contracts.models import TeachingContext
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.audio import InputError
@@ -20,8 +21,9 @@ from rahbar.engine.lesson import relay_passages
 from rahbar.engine.pipeline import Pipeline
 from rahbar.engine.runtime import ProviderError
 from rahbar.lecture_api import LectureGateway, register_lecture_routes
+from rahbar.retrieval.gemini import GeminiRouter
 from rahbar.supabase import PostgresSessionStore, StorageError, prepare_cloud_lesson
-from rahbar.website_tutor import course_directory, course_tutor, lesson_teaching
+from rahbar.website_tutor import course_directory, course_tutor, lesson_teaching, shared_index
 
 logger = logging.getLogger("rahbar.turns")
 
@@ -45,6 +47,7 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         cloud = storage_settings or (load_supabase_settings(root) if pipeline is None else None)
+        app.state.catalog = None
         store = None
         content_root, content_directory = root, directory
         try:
@@ -52,6 +55,28 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
                 if not all((cloud.database_url, cloud.url, cloud.secret_key)):
                     raise StorageError("Incomplete Supabase configuration")
                 store = await asyncio.to_thread(PostgresSessionStore, cloud)
+                directory_index = course_directory(root) if pipeline is None else None
+                if directory_index is not None:
+                    app.state.storage_backend = "supabase"
+                    app.state.answer_mode = "course"
+                    settings = load_settings(root / ".env")
+                    retrieval = load_retrieval_settings(root)
+                    async with httpx.AsyncClient(follow_redirects=False) as client, shared_index(
+                            root, directory_index) as index:
+                        router = GeminiRouter(client, retrieval.gemini_api_key, list(retrieval.models))
+
+                        def build(context: TeachingContext, topics: set[str], fingerprint: str) -> Pipeline:
+                            return build_course_pipeline(settings, client, router=router, index=index,
+                                teaching=context, source_topics=topics, source_hash=fingerprint,
+                                log_directory=root / ".cache/logs")
+
+                        catalog = Catalog(cloud, root / ".cache/supabase-runtime", store, build)
+                        app.state.catalog = catalog
+                        try:
+                            yield
+                        finally:
+                            await catalog.close()
+                    return
                 content_root = await asyncio.to_thread(prepare_cloud_lesson, cloud,
                                                        root / ".cache/supabase-runtime", store)
                 content_directory = content_root / ".cache/relay-lecture"
@@ -132,7 +157,13 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
             if len(audio) > 960_044:
                 return JSONResponse({"code": "audio_too_large"}, 413, headers=headers)
         context = TurnContext(turn_id, turn_id, 0, turn_id, asyncio.Event())
-        teaching = app.state.teaching
+        if app.state.catalog is not None:
+            gateway = await app.state.catalog.resolve(request.query_params.get("lesson"))
+            teaching = lesson_teaching(gateway.lesson).model_copy(update={"course_id": gateway.course_id})
+            active_pipeline = gateway.pipeline
+        else:
+            teaching = app.state.teaching
+            active_pipeline = app.state.pipeline
         async def disconnect() -> None:
             while not await request.is_disconnected():
                 await asyncio.sleep(0.1)
@@ -140,7 +171,7 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
         monitor = asyncio.create_task(disconnect())
         try:
             async with asyncio.timeout(100):
-                result = await app.state.pipeline.run(bytes(audio), teaching, context)
+                result = await active_pipeline.run(bytes(audio), teaching, context)
             logger.info("turn=%s outcome=%s timings_ms=%s providers=%s", turn_id, result.outcome,
                         result.timings_ms, [(p.provider, p.model, p.mock) for p in result.providers])
             return Response(result.wav, media_type="audio/wav", headers={
