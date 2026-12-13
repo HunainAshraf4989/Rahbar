@@ -59,6 +59,14 @@ export function Platform({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [checkPassword, setCheckPassword] = useState(false);
+  const missing = [];
+  if (page === "signup" && checkPassword && password) {
+    if ([...password].length < 8) missing.push(t("at least 8 characters", "کم از کم ۸ حروف"));
+    if (!/\p{Lu}/u.test(password)) missing.push(t("an uppercase letter", "ایک بڑا انگریزی حرف"));
+    if (!/[^\p{L}\p{N}\s]/u.test(password)) missing.push(t("a symbol", "ایک علامت"));
+  }
+  const passwordError = missing.length > 0;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<number>();
   const { items } = useCatalog(true, page === "dashboard");
@@ -98,7 +106,7 @@ export function Platform({
             email: email.trim(),
             password,
             ...(page === "signup"
-              ? { full_name: fullName.trim(), phone_number: phone.trim() }
+              ? { full_name: fullName.trim(), phone_number: phone.replace(/\s/g, "") }
               : {}),
           }),
         },
@@ -148,20 +156,13 @@ export function Platform({
   return (
     <main className={auth ? "auth-page" : "shell platform-page"} id="main">
       <div className="page-heading">
-        <h1>{title}</h1>
+        <h1>{page === "signup" ? t("Create account", "اکاؤنٹ بنائیں") : title}</h1>
         {(page === "quiz" || page === "dashboard") && (
           <p>
             {t(
               "Practice progress is kept in this browser session.",
               "مشقی پیش رفت اس براؤزر سیشن میں محفوظ ہے۔",
             )}
-          </p>
-        )}
-        {auth && (
-          <p>
-            {page === "login"
-              ? t("Welcome back to Rahbar.", "رہبر میں دوبارہ خوش آمدید۔")
-              : t("Create your Rahbar account.", "اپنا رہبر اکاؤنٹ بنائیں۔")}
           </p>
         )}
       </div>
@@ -311,7 +312,7 @@ export function Platform({
                 maxLength={120}
                 name="name"
                 autoComplete="name"
-                placeholder={t("Enter your full name", "اپنا پورا نام درج کریں")}
+                placeholder={t("Ayesha Khan", "عائشہ خان")}
                 dir="auto"
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
@@ -329,14 +330,14 @@ export function Platform({
               autoCapitalize="none"
               spellCheck={false}
               autoComplete="username"
-              placeholder="you@example.com"
+              placeholder="ayesha@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
           {page === "signup" && (
             <label>
-              {t("Phone number", "فون نمبر")}
+              {t("WhatsApp number", "واٹس ایپ نمبر")}
               <input
                 type="tel"
                 required
@@ -345,18 +346,12 @@ export function Platform({
                 autoComplete="tel"
                 inputMode="tel"
                 dir="ltr"
-                aria-describedby="signup-phone-hint"
-                placeholder="+923001234567"
-                pattern={"\\+[1-9][0-9]{6,14}"}
+                placeholder="+92 300 1234567"
+                pattern={"\\+[1-9](?: *[0-9]){6,14}"}
+                title={t("Include the country code", "ملک کا کوڈ شامل کریں")}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
               />
-              <span className="auth-hint" id="signup-phone-hint">
-                {t(
-                  "Use your WhatsApp number, including country code.",
-                  "واٹس ایپ نمبر ملک کے کوڈ کے ساتھ درج کریں۔",
-                )}
-              </span>
             </label>
           )}
           <label htmlFor="account-password">{t("Password", "پاس ورڈ")}</label>
@@ -365,9 +360,7 @@ export function Platform({
               id="account-password"
               name="password"
               type={showPassword ? "text" : "password"}
-              placeholder={page === "signup"
-                ? t("Create a password", "پاس ورڈ بنائیں")
-                : t("Enter your password", "اپنا پاس ورڈ درج کریں")}
+              placeholder="••••••••"
               required
               maxLength={128}
               minLength={page === "signup" ? 8 : undefined}
@@ -376,14 +369,24 @@ export function Platform({
                   ? "(?=.*\\p{Lu})(?=.*[^\\p{L}\\p{N}\\s]).{8,128}"
                   : undefined
               }
-              aria-describedby={
-                page === "signup" ? "password-rules" : undefined
-              }
+              aria-invalid={passwordError || undefined}
+              aria-describedby={passwordError ? "password-rules" : undefined}
+              onBlur={() => setCheckPassword(true)}
+              onInvalid={(event) => {
+                const field = event.currentTarget;
+                if (page !== "signup" || !field.value) return;
+                event.preventDefault();
+                setCheckPassword(true);
+                if (field.form?.querySelector(":invalid") === field) field.focus();
+              }}
               value={password}
               autoComplete={
                 page === "signup" ? "new-password" : "current-password"
               }
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setCheckPassword(false);
+                setPassword(event.target.value);
+              }}
             />
             <button
               type="button"
@@ -394,17 +397,17 @@ export function Platform({
               }
               aria-pressed={showPassword}
               aria-controls="account-password"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => setShowPassword((value) => !value)}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-          {page === "signup" && (
-            <p className="auth-hint" id="password-rules">
-              {t(
-                "At least 8 characters, including an uppercase letter and a special character.",
-                "کم از کم ۸ حروف، جن میں ایک بڑا حرف اور ایک خاص علامت ہو۔",
-              )}
+          {passwordError && (
+            <p className="auth-hint" id="password-rules" role="alert">
+              {ur
+                ? `${missing.join("، ")} شامل کریں۔`
+                : `Use ${new Intl.ListFormat("en").format(missing)}.`}
             </p>
           )}
           <button className="button primary auth-submit" disabled={pending}>
