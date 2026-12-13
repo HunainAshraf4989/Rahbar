@@ -17,7 +17,7 @@ def passage(identifier='p', text='A relay is a switch.'):
 
 
 def answered(identifier='p', text='A relay is a switch.'):
-    return dict(outcome='answered', sentences=[dict(text=text,
+    return dict(outcome='answered', response_language='en', sentences=[dict(text=text,
                 citations=[dict(passage_id=identifier, quote=text)])])
 
 
@@ -27,7 +27,7 @@ class Router:
 
     async def generate_once(self, instruction, payload, schema):
         self.calls.append((instruction, payload, schema))
-        return SimpleNamespace(data=next(self.responses), model='fixture')
+        return SimpleNamespace(data={'response_language':'en', **next(self.responses)}, model='fixture')
 
     async def generate(self, *args, **kwargs):
         pytest.fail('Separate planner/judge or unrestricted model call')

@@ -11,6 +11,7 @@ from rahbar.contracts.events import AudioChunk
 from rahbar.contracts.models import ProviderMetadata, SpeechText, TranscriptUpdate
 from rahbar.contracts.ports import SynthesisChunk, TurnContext
 from rahbar.engine.runtime import ProviderError, check_cancelled
+from rahbar.language import speech_language
 
 BASE_URL = "https://api.elevenlabs.io/v1"
 
@@ -88,10 +89,11 @@ class ElevenLabs:
     ) -> AsyncIterator[SynthesisChunk]:
         check_cancelled(context)
         start = perf_counter()
+        language = speech_language(text.text)
         response = await self._post(
             f"/text-to-speech/{self.settings.voice_id}",
             params={"output_format": "pcm_24000"},
-            json={"text": text.text, "model_id": self.settings.tts_model, "language_code": "ur"},
+            json={"text": text.text, "model_id": self.settings.tts_model, "language_code": language},
         )
         check_cancelled(context)
         pcm = response.content
@@ -103,7 +105,7 @@ class ElevenLabs:
             audio=AudioChunk(stream_id=context.turn_id, chunk_sequence=0,
                              sentence_id=text.sentence_id, data=base64.b64encode(pcm).decode()),
             metadata=ProviderMetadata(provider="elevenlabs", model=self.settings.tts_model,
-                                      mock=False, language="ur",
+                                      mock=False, language=language,
                                       timings_ms={"tts": (perf_counter() - start) * 1000}),
             sample_rate=24000,
         )

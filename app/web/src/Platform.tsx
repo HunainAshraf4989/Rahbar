@@ -304,6 +304,7 @@ export function Platform({
                 required
                 maxLength={120}
                 autoComplete="name"
+                placeholder={t("Enter your full name", "اپنا پورا نام درج کریں")}
                 dir="auto"
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
@@ -317,6 +318,7 @@ export function Platform({
               dir="ltr"
               required
               autoComplete="email"
+              placeholder="you@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -350,6 +352,9 @@ export function Platform({
             <input
               id="account-password"
               type={showPassword ? "text" : "password"}
+              placeholder={page === "signup"
+                ? t("Create a password", "پاس ورڈ بنائیں")
+                : t("Enter your password", "اپنا پاس ورڈ درج کریں")}
               required
               maxLength={128}
               minLength={page === "signup" ? 8 : undefined}

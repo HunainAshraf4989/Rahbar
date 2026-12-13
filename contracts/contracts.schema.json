@@ -1782,6 +1782,52 @@
       "title": "Playback",
       "type": "object"
     },
+    "PlaybackEnded": {
+      "additionalProperties": false,
+      "properties": {
+        "sentence_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Sentence Id",
+          "type": "string"
+        },
+        "stream_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "client_monotonic_ms": {
+          "title": "Client Monotonic Ms",
+          "type": "number"
+        },
+        "interrupted_sample": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interrupted Sample"
+        },
+        "continue_lesson": {
+          "default": true,
+          "title": "Continue Lesson",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sentence_id",
+        "stream_id",
+        "client_monotonic_ms"
+      ],
+      "title": "PlaybackEnded",
+      "type": "object"
+    },
     "PlaybackEndedEvent": {
       "additionalProperties": false,
       "properties": {
@@ -1831,7 +1877,7 @@
           "type": "string"
         },
         "payload": {
-          "$ref": "#/$defs/Playback"
+          "$ref": "#/$defs/PlaybackEnded"
         }
       },
       "required": [
@@ -2989,6 +3035,11 @@
     "SessionState": {
       "additionalProperties": false,
       "properties": {
+        "awaiting_clarification": {
+          "default": false,
+          "title": "Awaiting Clarification",
+          "type": "boolean"
+        },
         "session_id": {
           "minLength": 1,
           "pattern": "\\S",
@@ -3748,6 +3799,8 @@
         "outcome": {
           "enum": [
             "answered",
+            "social",
+            "clarification",
             "refused",
             "cancelled",
             "failed"
@@ -4646,6 +4699,9 @@
     },
     {
       "$ref": "#/$defs/Playback"
+    },
+    {
+      "$ref": "#/$defs/PlaybackEnded"
     },
     {
       "$ref": "#/$defs/PlaybackEndedEvent"

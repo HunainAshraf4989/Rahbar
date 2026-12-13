@@ -111,7 +111,7 @@ def test_http_turn_executes_cache_then_full_corpus_with_two_answering_calls(tmp_
             calls.append(data)
             if len(calls) == 1:
                 assert data['evidence_scope'] == 'lesson_cache'
-                response = dict(outcome='retrieve',queries=['fuse function'])
+                response = dict(outcome='retrieve',queries=['fuse function'],response_language='en')
             else:
                 assert not data['retrieval_allowed']
                 assert data['passages'][0]['id'] == 'fuse'

@@ -74,3 +74,41 @@ test('speech while a pause acknowledgment is pending does not cancel the pause',
   assert.equal(sent.length, count);
   assert.equal(sent.at(-1).payload.action, 'pause');
 });
+
+for (const outcome of ['answered', 'social', 'clarification']) {
+  test(`${outcome} playback confirms the reply without automatically continuing narration`, t => {
+    const { player, sent } = setup(t);
+    player.state.microphone = 'off';
+    player.turn = player.questionTurn = 'question';
+    player.playStream({ id: 'reply-stream', sentence: { sentence_id: 'reply', canonical_text: 'Tutor reply' },
+      chunks: [new Uint8Array(2)], bytes: 2 }, 'question');
+    player.media.onplaying();
+    player.receive({ protocol: 'rahbar.v1', session_id: 'session', connection_epoch: 'epoch',
+      sequence: 1, generation: 1, event_id: 'completed', type: 'turn.completed',
+      turn_id: 'question', payload: { outcome } });
+    player.media.onended();
+    assert.equal(sent.at(-1).type, 'playback.ended');
+    assert.equal(sent.at(-1).payload.continue_lesson, false);
+    assert.equal(sent.filter(event => event.type === 'lesson.control').length, 0);
+    assert.equal(player.state.waitingToContinue, outcome !== 'clarification');
+    player.receive({ protocol: 'rahbar.v1', session_id: 'session', connection_epoch: 'epoch',
+      sequence: 2, generation: 1, event_id: 'snapshot', type: 'session.state', turn_id: null,
+      payload: { session_id: 'session', cursor: { restart_sentence_id: 'lesson' },
+        awaiting_clarification: outcome === 'clarification' } });
+    assert.equal(player.state.phase, 'ready');
+    assert.equal(player.state.awaitingClarification, outcome === 'clarification');
+    const before = sent.length;
+    player.play();
+    assert.equal(sent.length, before + (outcome === 'clarification' ? 0 : 1));
+    if (outcome === 'clarification') assert.equal(player.askText('The coil'), true);
+  });
+}
+
+test('a replaced socket cannot deliver a stale outcome or playback into the current turn', t => {
+  const { player } = setup(t);
+  player.turn = player.questionTurn = 'current';
+  player.receive({ protocol: 'rahbar.v1', session_id: 'session', connection_epoch: 'old-epoch',
+    sequence: 50, generation: 50, event_id: 'old', type: 'turn.completed',
+    turn_id: 'current', payload: { outcome: 'clarification' } });
+  assert.equal(player.state.awaitingClarification, undefined);
+});

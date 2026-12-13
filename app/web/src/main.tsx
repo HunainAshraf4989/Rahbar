@@ -98,20 +98,6 @@ function Course({ language }: { language: Language }) {
             <img src={relayPreview} alt={t.shortTitle} />
           </div>
         </article>
-        <div className="course-details">
-          <span>
-            <AudioLines size={17} aria-hidden="true" />
-            {language === "ur" ? "آواز کے ساتھ سیکھیں" : "Guided narration"}
-          </span>
-          <span>
-            <BookOpen size={17} aria-hidden="true" />
-            {language === "ur" ? "اردو اور انگریزی" : "Urdu & English"}
-          </span>
-          <span>
-            <ClipboardCheck size={17} aria-hidden="true" />
-            {language === "ur" ? "مشقی کوئز" : "Practice quiz"}
-          </span>
-        </div>
       </section>
     </main>
   );
@@ -171,7 +157,7 @@ function Lesson({ language }: { language: Language }) {
     "thinking",
   ].includes(phase);
   const isComplete = phase === "complete";
-  const canPlay = phase === "ready" || isComplete || isPlaying;
+  const canPlay = isPlaying || (!state.awaitingClarification && (phase === "ready" || isComplete));
   const PlayIcon = isPlaying ? Pause : isComplete ? RotateCcw : Play;
   const canContinue = phase === "ready" && state.waitingToContinue;
   const controlLabel = isPlaying
@@ -280,7 +266,9 @@ function Lesson({ language }: { language: Language }) {
                 ) : (
                   <span className="status-dot" />
                 )}
-                {t.status[phase]}
+                {state.awaitingClarification && phase === "ready"
+                  ? language === "ur" ? "آپ کے جواب کا انتظار ہے" : "Waiting for your reply"
+                  : t.status[phase]}
               </span>
             )}
           </div>

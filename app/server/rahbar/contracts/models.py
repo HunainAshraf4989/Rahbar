@@ -282,6 +282,7 @@ class SessionCreate(Model):
 
 
 class SessionState(Model):
+    awaiting_clarification: bool = False
     session_id: ID
     connection_epoch: ID
     generation: Count

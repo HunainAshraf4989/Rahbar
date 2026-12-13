@@ -115,4 +115,4 @@ def test_answer_schema_keeps_bounds_locally_without_nested_provider_array_limits
     asyncio.run(run())
     assert schema['properties']['sentences']['maxItems'] == 12
     with pytest.raises(ValidationError):
-        Decision.model_validate({'outcome': 'retrieve', 'queries': ['q'] * 4})
+        Decision.model_validate({'outcome': 'retrieve', 'queries': ['q'] * 4, 'response_language': 'en'})

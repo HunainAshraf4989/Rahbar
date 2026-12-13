@@ -425,20 +425,6 @@ button:disabled {
 .course-card:hover .course-art img {
   transform: rotate(-3deg) scale(1.025);
 }
-.course-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding-block: 19px;
-  border-block-end: 1px solid var(--line);
-}
-.course-details span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.81rem;
-  color: var(--muted);
-}
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -659,6 +645,8 @@ button:disabled {
 }
 .tutor-chat {
   grid-area: chat;
+  align-self: start;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -690,9 +678,10 @@ button:disabled {
 }
 .chat-thread {
   block-size: clamp(290px, 41vh, 460px);
-  flex: 1;
-  min-height: 290px;
-  overflow: auto;
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 20px 16px;
   scrollbar-width: thin;
@@ -1259,9 +1248,6 @@ progress::-moz-progress-bar {
   .course-copy h2 {
     max-width: none;
     font-size: 1.8rem;
-  }
-  .course-details {
-    gap: 13px;
   }
   .dashboard-hero {
     grid-template-columns: 1fr;

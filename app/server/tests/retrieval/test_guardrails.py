@@ -28,7 +28,7 @@ def test_invalid_citations_cannot_be_repaired_by_another_model(candidate):
 ])
 def test_self_approval_and_invalid_fields_are_not_authority(data):
     with pytest.raises(ValidationError):
-        Decision.model_validate(data)
+        Decision.model_validate(dict(response_language='en', **data))
 
 
 def test_injection_stays_in_data_and_search_is_application_owned():
