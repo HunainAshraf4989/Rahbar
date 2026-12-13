@@ -11,7 +11,7 @@ import {
 import type { Language } from "./copy";
 import type { Account } from "./api/contracts.generated";
 import { WhatsAppTutor } from "./WhatsAppTutor";
-import relayPreview from "../../../asset_gen/out/relay_4pin_cutaway.png";
+import { clearLessonData, labels, useCatalog } from "./catalog";
 
 const questions = [
   {
@@ -61,9 +61,10 @@ export function Platform({
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<number>();
-  const [lessonProgress, setLessonProgress] = useState(() =>
-    Number(sessionStorage.getItem("rahbar.preview.lessonProgress") ?? 0),
-  );
+  const { items } = useCatalog(true, page === "dashboard");
+  const current = items?.find(row => row.id === sessionStorage.getItem("rahbar.lesson.last")) ?? items?.[0];
+  const summary = current && labels(current, language);
+  const lessonProgress = current ? Number(sessionStorage.getItem("rahbar.lesson." + current.id + ".progress") ?? 0) : 0;
   const title = {
     quiz: t("Relay practice quiz", "ریلے کی مشقی کوئز"),
     quizzes: t("Lesson quizzes", "اسباق کی کوئز"),
@@ -119,7 +120,7 @@ export function Platform({
     sessionStorage.removeItem("rahbar.preview.lessonProgress");
     sessionStorage.removeItem("rahbar.relay.session");
     setScore(null);
-    setLessonProgress(0);
+    clearLessonData();
   }
 
   function grade(event: FormEvent) {
@@ -179,24 +180,17 @@ export function Platform({
                 <BookOpen size={17} aria-hidden="true" />
                 {t("Your course", "آپ کا کورس")}
               </span>
-              <h2>{t("Auto Electrician", "آٹو الیکٹریشن")}</h2>
-              <p>
-                {t(
-                  "Relay: purpose and operation",
-                  "ریلے کا مقصد اور طریقۂ کار",
-                )}
-              </p>
+              <h2>{summary?.course ?? t("My Courses", "میرے کورسز")}</h2>
+              {summary && <p>{summary.title}</p>}
               <div className="player-buttons">
                 <a className="button primary" href="#course">
                   {t("Open courses", "کورسز کھولیں")}
                 </a>
               </div>
             </div>
-            <img
-              className="dashboard-course-image"
-              src={relayPreview}
-              alt={t("Relay cutaway", "ریلے کا اندرونی منظر")}
-            />
+            {current && <img className="dashboard-course-image"
+              src={"/dev/lecture/preview?lesson=" + current.id} alt=""
+              onError={event => { event.currentTarget.hidden = true; }} />}
           </section>
           <h2 className="section-heading">
             {t("Learning progress", "سیکھنے کی پیش رفت")}
