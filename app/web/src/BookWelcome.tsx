@@ -23,6 +23,11 @@ export function BookWelcome({
   const overlay = useRef<HTMLElement | null>(null);
   const [lifting, setLifting] = useState(false);
   const flight = useRef<Animation | null>(null);
+  useEffect(() => {
+    document.title = page === "signup" ? "Sign up | Rahbar" : page === "login" ? "Log in | Rahbar" : "Rahbar | Your learning companion";
+    const heading = document.querySelector<HTMLElement>(".welcome h1");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  }, [page]);
   useEffect(
     () => () => {
       flight.current?.cancel();
@@ -138,6 +143,7 @@ export function BookWelcome({
   const Forward = ur ? ArrowLeft : ArrowRight;
   return (
     <div className="welcome" data-lifting={lifting} data-revealing={revealing}>
+      <a className="welcome-skip" href="#welcome-content">{t("Skip to content", "مواد پر جائیں")}</a>
       <header className="welcome-header">
         <a href="#welcome" className="brand">
           <span className="brand-mark">
@@ -155,24 +161,24 @@ export function BookWelcome({
       </header>
       {!page ? (
         <main className="welcome-stage" id="main">
-          <section className="welcome-intro">
+          <section className="welcome-intro" id="welcome-content" tabIndex={-1}>
             <p className="welcome-eyebrow">
-              {t("A guide to what comes next", "اگلے قدم کے لیے آپ کا رہنما")}
+              {t("Your curiosity. A clear direction.", "اگلے قدم کے لیے آپ کا رہنما")}
             </p>
             <h1>
               {t(
-                "Understanding starts with a little guidance.",
-                "سمجھنے کا سفر، رہنمائی کے ساتھ۔",
+                "From “how?” to “I understand.”",
+                "ہر سوال سے سمجھنے کی طرف۔",
               )}
             </h1>
             <p className="welcome-description">
               {t(
-                "Learn how things work. Explore visual lessons, ask in Urdu or English, and take the next step with Rahbar by your side.",
+                "See how it works. Ask why it matters. Learn practical skills with a voice tutor that speaks your language.",
                 "تصویری اسباق سے سیکھیں، اردو یا انگریزی میں سوال پوچھیں، اور رہبر کے ساتھ اگلا قدم اٹھائیں۔",
               )}
             </p>
             <a href="#signup" className="welcome-cta" onClick={openBook}>
-              {t("Open your next chapter", "اپنا اگلا باب کھولیں")}
+              {t("Begin your journey", "اپنا اگلا باب کھولیں")}
               <Forward size={20} aria-hidden="true" />
             </a>
           </section>
@@ -182,20 +188,19 @@ export function BookWelcome({
               onClick={openBook}
               href="#signup"
               aria-label={t(
-                "Open Rahbar — create an account",
-                "رہبر کھولیں — اکاؤنٹ بنائیں",
+                "Open Rahbar, create an account",
+                "رہبر کھولیں، اکاؤنٹ بنائیں",
               )}
             >
               <span className="book-pages" aria-hidden="true" />
               <span className="book-cover">
-                <strong>Rahbar</strong>
-                <svg
-                  className="cover-landscape"
-                  viewBox="0 0 300 250"
-                  aria-hidden="true"
-                >
-                  <path d="M-30 250C40 115 97 207 143 115S241 47 330 10M-30 270C43 137 111 227 161 135S251 70 330 35M-30 290C45 160 126 247 179 154S262 94 330 60M-30 310C48 181 139 267 197 174S273 117 330 85M-30 330C50 204 154 287 215 193S284 141 330 110" />
+                <svg className="cover-tooling" viewBox="0 0 300 420" aria-hidden="true">
+                  <path d="M40 22H260Q260 40 278 40V380Q260 380 260 398H40Q40 380 22 380V40Q40 40 40 22Z" />
+                  <path d="M47 30H253Q253 47 270 47V373Q253 373 253 390H47Q47 373 30 373V47Q47 47 47 30Z" />
+                  <path d="M100 142Q125 142 150 119Q175 142 200 142M115 142Q139 142 150 132Q161 142 185 142M100 274Q125 274 150 297Q175 274 200 274M115 274Q139 274 150 284Q161 274 185 274" />
+                  <path d="M150 103L154 110L150 117L146 110ZM150 299L154 306L150 313L146 306Z" />
                 </svg>
+                <strong>Rahbar</strong>
               </span>
               <span className="book-ribbon" aria-hidden="true" />
             </a>
@@ -233,6 +238,8 @@ export function BookWelcome({
             </section>
             <section
               className="book-form-page"
+              id="welcome-content"
+              tabIndex={-1}
               aria-label={t("Your account", "آپ کا اکاؤنٹ")}
             >
               <a
