@@ -249,23 +249,6 @@ export function BookWelcome({
               >
                 <X size={20} />
               </a>
-              <nav
-                className="book-auth-tabs"
-                aria-label={t("Account options", "اکاؤنٹ کے اختیارات")}
-              >
-                <a
-                  href="#signup"
-                  aria-current={page === "signup" ? "page" : undefined}
-                >
-                  {t("Sign up", "اکاؤنٹ بنائیں")}
-                </a>
-                <a
-                  href="#login"
-                  aria-current={page === "login" ? "page" : undefined}
-                >
-                  {t("Log in", "لاگ ان")}
-                </a>
-              </nav>
               <div className="book-form-content" key={page}>
                 <Platform
                   page={page}

@@ -228,6 +228,8 @@
 }
 .book-form-page {
   position: relative;
+  display: grid;
+  align-items: center;
   padding: 32px 42px 40px;
   box-shadow: inset 18px 0 25px -23px #163b2c70;
   border-radius: 0 12px 12px 0;
@@ -247,25 +249,9 @@
 .book-close:hover {
   background: var(--paper-shade);
 }
-.book-auth-tabs {
-  display: flex;
-  gap: 24px;
-  border-block-end: 1px solid #dfdece;
-  margin-block: 14px 22px;
-  border-color: var(--line);
-}
-.book-auth-tabs a {
-  padding-block: 12px;
-  font-size: 0.9rem;
-  color: var(--muted);
-  border-block-end: 2px solid transparent;
-}
-.book-auth-tabs [aria-current="page"] {
-  color: var(--forest);
-  border-color: var(--accent-ink);
-  font-weight: 600;
-}
 .book-form-content {
+  min-width: 0;
+  padding-block-start: 12px;
   animation: book-page-arrive 0.55s ease both;
   transform-origin: left;
 }
@@ -279,14 +265,40 @@
 .book-form-content .auth-form {
   margin-block-start: 22px;
 }
+.book-form-content .auth-form label:not([for]) {
+  gap: 6px;
+  margin-block-end: 7px;
+}
+.book-form-content .auth-form label[for] {
+  margin-block-start: 0;
+}
 .book-form-content .auth-form input {
-  background: var(--surface);
+  min-width: 0;
   font-size: 1rem;
+  font-weight: 400;
+  background: #fffdf7;
+}
+.book-form-content input::placeholder {
+  color: #737970;
+  font-size: 0.92rem;
+  font-weight: 400;
+  opacity: 1;
+}
+.book-form-content input:focus {
+  outline: 2px solid var(--forest);
+  outline-offset: 1px;
+}
+.book-form-content .auth-switch {
+  margin-block-start: 8px;
 }
 .book-form-content .auth-submit {
   background: var(--forest);
 }
+.book-form-content input[aria-invalid="true"] {
+  border-color: #9b4128;
+}
 .book-form-content .auth-hint {
+  color: #913c25;
   line-height: 1.5;
 }
 [dir="rtl"] .welcome-intro h1,
@@ -526,4 +538,3 @@
 .welcome-skip { position: fixed; top: 12px; left: 12px; transform: translateY(-160%); z-index: 200; padding: 12px 20px; background: var(--forest); color: white; border-radius: 4px; }
 .welcome-skip:focus { transform: translateY(0); }
 .welcome h1:focus { outline: none; }
-.book-auth-tabs a { min-height: 44px; }
