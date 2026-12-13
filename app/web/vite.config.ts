@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 
 const target = process.env.RAHBAR_WEB_API ?? 'http://127.0.0.1:8000';
 const proxy = { '/dev': { target, ws: true }, '/api/v1': { target } };
+const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=(self)' };
 const publicDir = '.cache/web-public';
 const assets = new Map([
   ['vad.worklet.bundle.min.js', { package: '@ricky0123/vad-web', type: 'text/javascript' }],
@@ -14,8 +15,8 @@ const assets = new Map([
 
 export default defineConfig({
   publicDir,
-  server: { proxy },
-  preview: { proxy },
+  server: { proxy, headers: securityHeaders },
+  preview: { proxy, headers: securityHeaders },
   build: { outDir: '.cache/dist' },
   plugins: [{
     name: 'rahbar-vad-assets',

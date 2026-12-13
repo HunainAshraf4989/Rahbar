@@ -1,7 +1,7 @@
 .welcome {
   --cloth: var(--cover-cloth);
   --gold: var(--accent);
-  background: var(--paper);
+  background: radial-gradient(ellipse at 82% 48%, #c9cbb551, transparent 48%), var(--paper);
   min-height: 100dvh;
   color: var(--ink);
   display: flex;
@@ -31,9 +31,9 @@
   margin: auto;
   padding-block: 55px 65px;
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   align-items: center;
-  gap: 90px;
+  gap: 100px;
 }
 .welcome-eyebrow {
   font-size: 0.78rem;
@@ -45,18 +45,13 @@
   gap: 12px;
   letter-spacing: 0.08em;
 }
-.welcome-eyebrow::before {
-  content: "";
-  height: 2px;
-  width: 30px;
-  background: var(--accent-ink);
-}
+
 .welcome-intro h1 {
-  font-size: clamp(2.6rem, 4.3vw, 4.5rem);
+  font-size: clamp(2.9rem, 4.8vw, 4.9rem);
   font-weight: 500;
   line-height: 1.07;
   letter-spacing: -0.045em;
-  max-width: 15ch;
+  max-width: 13ch;
   text-wrap: balance;
 }
 .welcome-description {
@@ -93,9 +88,9 @@
 .closed-book {
   display: block;
   position: relative;
-  width: min(100%, 330px);
+  width: min(100%, 350px);
   aspect-ratio: 0.72;
-  transform: rotateY(-16deg) rotateZ(2deg);
+  transform: rotateY(-20deg) rotateZ(-4deg);
   transform-style: preserve-3d;
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -107,76 +102,47 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  justify-content: center;
-  border-radius: 3px 13px 13px 3px;
-  border: 1px solid #91a98d;
-  background:
-    linear-gradient(
-      100deg,
-      #00000030,
-      transparent 15%,
-      #ffffff07 60%,
-      #00000018
-    ),
-    repeating-linear-gradient(0deg, #ffffff09 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, #00000016 0 1px, transparent 1px 3px),
-    var(--cover-cloth);
-  color: var(--cover-title);
-  border-color: color-mix(in srgb, var(--cover-cloth) 70%, black);
-  box-shadow:
-    inset 3px 0 3px #ffffff20,
-    inset 18px 0 16px #00000040,
-    inset -2px -2px 3px #00000040,
-    16px 30px 38px #251c1738;
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(90deg, #0b3028 0, #194b3c 6%, #103c30 9%, #245441 12%, #204d3c 80%, #153e30 100%);
+  box-shadow: inset 1px 1px 1px #ffffff38, inset -2px -2px 2px #071e2a50, 18px 28px 45px #182b252e;
 }
 .book-cover::before {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 20px;
-  width: 3px;
-  background: #00000035;
-  box-shadow: 2px 0 0 #ffffff12;
-}
-.book-cover::after {
-  content: "";
-  position: absolute;
-  inset: 24px 22px 24px 35px;
-  border: 1px solid #6f8b7145;
-  border-radius: 2px 4px 4px 2px;
-  border-color: color-mix(in srgb, var(--cover-line) 24%, transparent);
+  inset: 0;
+  opacity: .16;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.55' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
 }
 .book-cover strong {
-  font-family: var(--heading);
-  position: relative;
-  font-weight: 500;
-  z-index: 2;
-  color: var(--cover-title);
-  text-align: center;
-  align-self: center;
-  margin: 0;
-  padding: 0;
-  font-size: 2.8rem;
-  letter-spacing: -0.015em;
-  text-shadow:
-    0 1px 1px #ffffff20,
-    0 -1px 1px #00000090;
-}
-.cover-landscape {
   position: absolute;
-  width: 100%;
-  height: 55%;
-  bottom: 0;
-  left: 0;
+  left: 12%;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  font-size: 3.5rem;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: .035em;
+  color: #d8b363;
+  background: linear-gradient(125deg, #ac7c35 5%, #e9cd85 30%, #c49a4f 55%, #eed99a 75%, #b58942);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-align: center;
+  filter: drop-shadow(0 1px 0 #071d16) drop-shadow(0 -1px 0 #f4d78e18);
+  z-index: 2;
+}
+.cover-tooling {
+  position: absolute;
+  inset: 5% 5% 5% 12%;
+  width: 83%;
+  height: 90%;
   fill: none;
-  stroke-width: 1;
-  stroke: #00000070;
-  filter: drop-shadow(0 1px 0 #ffffff22);
-  opacity: 0.75;
+  stroke: #c7a35c;
+  stroke-width: .7;
+  opacity: .72;
+  filter: drop-shadow(0 1px 0 #071d16);
 }
 .book-pages {
   position: absolute;
@@ -348,10 +314,10 @@
   background:
     repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 3px),
     var(--cover-cloth);
-  color: var(--cover-title);
+  color: #d8b363;
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
 }
-.welcome .brand,
-.book-cover strong {
+.welcome .brand {
   font-family: var(--heading);
 }
 [dir="rtl"] .open-book::after {
@@ -539,3 +505,25 @@
     font-size: 2.2rem;
   }
 }
+
+/* Antique-gold tooling complements the forest-green binding. */
+.closed-book-stage { position: relative; }
+.welcome-header { border-bottom: 1px solid var(--line); }
+.welcome-eyebrow { color: var(--forest); }
+.welcome-intro { padding-block: 24px; }
+.welcome-cta { border-radius: 4px; min-height: 56px; }
+.book-invitation { font-size: .85rem; gap: 22px; padding-inline: 5px; }
+.closed-book:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 12px; }
+@media (max-width: 720px) {
+ .welcome-stage { gap: 16px; }
+ .welcome-intro { padding-block: 10px; }
+ .welcome-intro h1 { max-width: 14ch; }
+  }
+
+.welcome-intro, .closed-book-stage { min-width: 0; }
+.welcome { overflow-x: clip; }
+
+.welcome-skip { position: fixed; top: 12px; left: 12px; transform: translateY(-160%); z-index: 200; padding: 12px 20px; background: var(--forest); color: white; border-radius: 4px; }
+.welcome-skip:focus { transform: translateY(0); }
+.welcome h1:focus { outline: none; }
+.book-auth-tabs a { min-height: 44px; }

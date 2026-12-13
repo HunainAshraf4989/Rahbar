@@ -21,6 +21,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field, SecretStr
 
+from rahbar.account_security import AccountSecurity
 from rahbar.api import create_app
 from rahbar.config import load_supabase_settings
 from rahbar.contracts.http import Account
@@ -154,19 +155,7 @@ def create_platform_app(*, project_root: Path | None = None,
             return JSONResponse({"detail": "Invalid credentials format"}, status_code=422)
         return await request_validation_exception_handler(request, error)
 
-    @app.middleware("http")
-    async def account_responses(request: Request, call_next):
-        path = request.url.path
-        if not (path.startswith("/api/v1/auth/") or path == "/api/v1/me"):
-            return await call_next(request)
-        if path in {"/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/password"}:
-            length = request.headers.get("content-length", "")
-            if not length.isascii() or not length.isdecimal() or len(length) > 4 or int(length) > 4096:
-                return JSONResponse({"detail": "Invalid request size"}, status_code=413,
-                                    headers={"Cache-Control": "no-store"})
-        response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
-        return response
+    app.add_middleware(AccountSecurity, origin=origin, secure=secure)
 
     @router.post("/auth/register", status_code=201)
     def register(payload: RegistrationCredentials, request: Request, response: Response) -> Account:
