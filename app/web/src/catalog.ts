@@ -25,14 +25,18 @@ export function labels(item: Entry, language: Language) {
   };
 }
 
+let recentEntries: Entry[] = [];
+
 export function clearLessonData() {
+  recentEntries = [];
   for (const key of Object.keys(sessionStorage)) {
     if (key.startsWith("rahbar.lesson.")) sessionStorage.removeItem(key);
   }
 }
 
-export function useCatalog(refresh = false, enabled = true) {
-  const [items, setItems] = useState<Entry[]>();
+export function useCatalog(refresh = false, enabled = true, selected?: string) {
+  const [items, setItems] = useState<Entry[] | undefined>(() =>
+    selected && recentEntries.some(item => item.id === selected) ? recentEntries : undefined);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!enabled) return;
@@ -41,14 +45,17 @@ export function useCatalog(refresh = false, enabled = true) {
     async function load() {
       if (loading || document.hidden) return;
       loading = true;
+      setFailed(false);
       try {
         const response = await fetch("/dev/lecture/catalog", {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
           cache: "no-store",
         });
+        if (response.status === 401) location.replace("#login");
         if (!response.ok) throw new Error();
         const data = await response.json() as Entry[];
         if (!controller.signal.aborted) {
+          recentEntries = data;
           setItems(data);
           setFailed(false);
         }
