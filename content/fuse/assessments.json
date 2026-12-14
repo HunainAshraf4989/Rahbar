@@ -1,0 +1,74 @@
+{
+  "lesson_id": "fuse-introduction",
+  "version": "1",
+  "review_status": "draft",
+  "pass_criteria": {
+    "mcq": "all_correct",
+    "viva": "all_key_points"
+  },
+  "mcqs": [
+    {
+      "id": "fuse-purpose",
+      "prompt": "فیوز کا بنیادی مقصد کیا ہے؟",
+      "options": [
+        {"id": "a", "text": "کم current سے زیادہ current کو control کرنا"},
+        {"id": "b", "text": "زیادہ current پر circuit کو منقطع کر کے حفاظت کرنا"},
+        {"id": "c", "text": "ہر circuit میں current کو ہمیشہ ایک جیسا رکھنا"}
+      ],
+      "correct_option_id": "b",
+      "explanation": "فیوز زیادہ current پر اپنا element توڑ کر circuit disconnect کرتا ہے۔",
+      "source_refs": ["051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133"]
+    },
+    {
+      "id": "fuse-overcurrent",
+      "prompt": "جب fuse element بہت زیادہ current کے باعث گرم ہو کر ٹوٹ جائے تو کیا ہوتا ہے؟",
+      "options": [
+        {"id": "a", "text": "relay خود بخود fuse بن جاتا ہے"},
+        {"id": "b", "text": "circuit میں current جاری رہتا ہے"},
+        {"id": "c", "text": "circuit منقطع ہو جاتا ہے اور current کا بہاؤ رک جاتا ہے"}
+      ],
+      "correct_option_id": "c",
+      "explanation": "Fuse element کے ٹوٹنے سے circuit disconnect ہوتا ہے۔",
+      "source_refs": ["051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133"]
+    },
+    {
+      "id": "fuse-relay-difference",
+      "prompt": "Fuse اور relay کے کام میں بنیادی فرق کیا ہے؟",
+      "options": [
+        {"id": "a", "text": "دونوں کا کام صرف circuit کو کھولنا ہے"},
+        {"id": "b", "text": "Fuse کم current سے زیادہ current control کرتا ہے؛ relay overload پر circuit کھولتا ہے"},
+        {"id": "c", "text": "Fuse زیادہ current پر circuit کھول کر حفاظت کرتا ہے؛ relay کم current سے زیادہ current control کرتا ہے"}
+      ],
+      "correct_option_id": "c",
+      "explanation": "Fuse overcurrent پر circuit کو disconnect کرتا ہے، جبکہ relay ایک چھوٹے current سے بڑے current کو control کرتا ہے۔",
+      "source_refs": [
+        "051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133",
+        "d486784f63f6e7912ee26d4642b6e8c8f4d9f0996930e9298a59b001e3274356"
+      ]
+    }
+  ],
+  "viva": [
+    {
+      "id": "fuse-viva-protection",
+      "prompt": "زیادہ current circuit اور wire کو کس طرح نقصان پہنچا سکتا ہے، اور fuse کیسے حفاظت کرتا ہے؟",
+      "key_points": [
+        {"id": "heat", "description": "زیادہ current سے heat پیدا ہو سکتی ہے، جو wire کی insulation یا wire کو پگھلا سکتی ہے یا components کو نقصان پہنچا سکتی ہے۔"},
+        {"id": "element", "description": "زیادہ current پر fuse element گرم ہو کر ٹوٹتا ہے۔"},
+        {"id": "disconnect", "description": "element ٹوٹنے سے circuit disconnect ہو جاتا ہے اور current رک جاتا ہے۔"}
+      ],
+      "source_refs": ["051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133"]
+    },
+    {
+      "id": "fuse-viva-relay",
+      "prompt": "Fuse اور relay کے کام اپنے الفاظ میں الگ الگ بیان کریں۔",
+      "key_points": [
+        {"id": "fuse", "description": "Fuse زیادہ current پر circuit کھول کر حفاظت کرتا ہے۔"},
+        {"id": "relay", "description": "Relay کم current کے ذریعے زیادہ current کو control کرتا ہے۔"}
+      ],
+      "source_refs": [
+        "051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133",
+        "d486784f63f6e7912ee26d4642b6e8c8f4d9f0996930e9298a59b001e3274356"
+      ]
+    }
+  ]
+}

@@ -374,6 +374,57 @@ def intersect_prims(ro, rd, prims):
     idx = np.arange(n)
 
     for i, b in enumerate(prims):
+        if b.get("kind") in ("convex", "tube") and not b.get("_culled"):
+            # Bound small solids before their exact intersection, including shadows.
+            lo = (b["c"] - b["h"] - ro) * inv
+            hi = (b["c"] + b["h"] - ro) * inv
+            near = np.minimum(lo, hi).max(axis=1)
+            far = np.maximum(lo, hi).min(axis=1)
+            selected = np.flatnonzero((far >= np.maximum(near, 0)) & (near < best_t))
+            if selected.size:
+                t, _, normals, axes, signs = intersect_prims(
+                    ro[selected], rd[selected], [dict(b, _culled=True)])
+                hit = t < best_t[selected]
+                selected_hit = selected[hit]
+                best_t[selected_hit] = t[hit]
+                best_i[selected_hit] = i
+                best_n[selected_hit] = normals[hit]
+                best_ax[selected_hit] = axes[hit]
+                best_sg[selected_hit] = signs[hit]
+            continue
+        if b.get("kind") == "convex":
+            # Clip each ray against the convex solid's half-spaces.
+            enter = np.full(n, -np.inf, np.float32)
+            leave = np.full(n, np.inf, np.float32)
+            normals = np.zeros((n, 3), np.float32)
+            valid = np.ones(n, bool)
+            for normal, distance in b["planes"]:
+                denominator = rd @ normal
+                numerator = distance - ro @ normal
+                parallel = np.abs(denominator) < 1e-8
+                valid &= ~(parallel & (numerator < 0))
+                t = numerator / np.where(parallel, 1.0, denominator)
+                inbound = (denominator < -1e-8) & (t > enter)
+                normals[inbound] = normal
+                enter = np.where(inbound, t, enter)
+                leave = np.where(denominator > 1e-8, np.minimum(leave, t), leave)
+            hit = valid & (enter > 1e-4) & (leave >= enter) & (enter < best_t)
+            best_t = np.where(hit, enter, best_t)
+            best_i = np.where(hit, i, best_i)
+            best_ax = np.where(hit, -1, best_ax)
+            best_n = np.where(hit[:, None], normals, best_n)
+            continue
+        if b.get("kind") == "tube":
+            local_ro = (ro - b["c"]) @ b["basis"]
+            local_rd = rd @ b["basis"]
+            tc, nc = _cyl_hit(local_ro, local_rd, dict(b, c=v3(0, 0, 0), axis=1))
+            nc = nc @ b["basis"].T
+            hit = tc < best_t
+            best_t = np.where(hit, tc, best_t)
+            best_i = np.where(hit, i, best_i)
+            best_ax = np.where(hit, -1, best_ax)
+            best_n = np.where(hit[:, None], nc, best_n)
+            continue
         if b.get("kind") == "cyl":
             tc, nc = _cyl_hit(ro, rd, b)
             hit = tc < best_t
@@ -412,6 +463,10 @@ def occluded(ro, rd, boxes, maxd):
     out = np.zeros(n, dtype=bool)
     inv = 1.0 / np.where(np.abs(rd) < 1e-8, 1e-8, rd)
     for b in boxes:
+        if b.get("kind") in ("convex", "tube"):
+            distance, _, _, _, _ = intersect_prims(ro, rd, [b])
+            out |= (distance > 1e-3) & (distance < maxd)
+            continue
         lo = (b["c"] - b["h"] - ro) * inv
         hi = (b["c"] + b["h"] - ro) * inv
         tmin = np.minimum(lo, hi).max(axis=1)
@@ -540,6 +595,14 @@ def shade(ro, rd, boxes, ids, opts):
     spec_k[is_ag] = 0.80
     shiny[is_ag] = 90.0
 
+    # Optional per-material palette for new component models. Legacy relay
+    # appearance is unchanged when this option is absent.
+    for material, values in opts.get("materials", {}).items():
+        selected = mats == material
+        albedo[selected] = values["albedo"]
+        spec_k[selected] = values.get("specular", 0.4)
+        shiny[selected] = values.get("shininess", 44.0)
+
     # --- moulded markings --------------------------------------------------
     body_top_y = BASE_H + BODY_H
     on_top = is_pl & (axm == 1) & (sgm > 0) & (np.abs(p[:, 1] - body_top_y) < 0.6)
@@ -567,7 +630,7 @@ def shade(ro, rd, boxes, ids, opts):
         nrm[on_front] = normalize(nn)
 
     # Mould parting line around the body's waist.
-    seam = is_pl & (np.abs(p[:, 1] - (BASE_H + BODY_H * 0.52)) < 0.22) & (axm != 1)
+    seam = is_pl & (np.abs(p[:, 1] - (BASE_H + BODY_H * 0.52)) < 0.22) & (axm != 1) & opts.get("relay_seam", True)
     albedo[seam] *= 0.62
 
     # --- lighting ----------------------------------------------------------
