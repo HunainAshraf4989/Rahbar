@@ -1,13 +1,20 @@
-import { createElement, useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { RotateCcw, RotateCw, ScanLine } from 'lucide-react';
 import type { AssetManifest, VisualTarget } from './api/contracts.generated';
 import { copy } from './copy';
 import type { Language } from './copy';
 
-const turntable = import.meta.glob('../../../asset_gen/out/*_??.{jpg,svg}', {
-  eager: true, query: '?url', import: 'default',
-}) as Record<string, string>;
+type View = AssetManifest['views'][number];
+type Frame = { image: HTMLImageElement; overlay: Document };
+
+async function decode(view: View): Promise<[View, Frame]> {
+  const image = new Image();
+  image.src = view.image;
+  const overlay = new DOMParser().parseFromString(view.overlay, 'image/svg+xml');
+  await image.decode();
+  return [view, {image, overlay}];
+}
 
 const geometry: Record<string, string[]> = {
   g: ['transform'],
@@ -31,76 +38,55 @@ function outline(element: Element, key: number): ReactNode {
   return createElement(tag, props, tag === 'g' ? Array.from(element.children, outline) : undefined);
 }
 
-export function Diagram({ asset, active, language }: {
-  asset?: AssetManifest; active?: VisualTarget | null; language: Language;
+export function Diagram({ asset, active, language, loading, onDecoded }: {
+  onDecoded: (asset: AssetManifest) => void;
+  loading?: boolean; asset?: AssetManifest; active?: VisualTarget | null; language: Language;
 }) {
   const t = copy[language];
   const [selected, select] = useState('exterior');
   const [angle, setAngle] = useState<number>();
   const drag = useRef<{ x: number; angle: number } | null>(null);
-  const [overlays, setOverlays] = useState<Record<string, Document>>({});
-  const [imageError, setImageError] = useState<string>();
-  const [loadedImage, setLoadedImage] = useState<string>();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [decoded, setDecoded] = useState<{ asset: AssetManifest; frames: Map<View, Frame> }>();
+  useEffect(() => {
+    if (!asset) return;
+    let cancelled = false;
+    void Promise.allSettled(asset.views.map(decode)).then(results => {
+      if (cancelled) return;
+      const frames = new Map<View, Frame>();
+      for (const entry of results) {
+        if (entry.status === 'fulfilled') frames.set(...entry.value);
+      }
+      setDecoded({asset, frames});
+      onDecoded(asset);
+    });
+    return () => { cancelled = true; };
+  }, [asset, onDecoded]);
+  const ready = decoded?.asset === asset ? decoded?.frames : undefined;
   const targetView = active && active.asset_id === asset?.asset_id && active.asset_version === asset.asset_version
     && asset.parts.some(part => part.part_id === active.part_id)
     ? asset.views.find(view => view.view_id === active.view_id && (view.frame_id ?? null) === (active.frame_id ?? null)
       && view.visible_parts.includes(active.part_id))
     : undefined;
   const view = targetView ?? asset?.views.find(item => item.view_id === selected) ?? asset?.views[0];
-  const frames = asset?.views.filter(v => v.view_id === view?.view_id && v.frame_id != null) ?? [];
-  const prefix = `../../../asset_gen/out/${asset?.asset_id}_${view?.view_id}_`;
-  const localFrames = Object.keys(turntable).filter(key => key.startsWith(prefix) && key.endsWith('.jpg')).sort();
-  const frameCount = frames.length > 1 ? frames.length : localFrames.length;
-  const rotated = angle !== undefined ? frames[angle] : undefined;
-  const frameBase = angle !== undefined ? localFrames[angle]?.slice(0, -4) : undefined;
-  const frame = rotated?.image ?? (frameBase ? turntable[frameBase + '.jpg'] : undefined);
-  const imageSource = frame ?? view?.image;
-  const overlaySource = targetView && (rotated?.overlay ?? (frame ? turntable[frameBase + '.svg'] : targetView.overlay));
-  const step = (delta: number) => setAngle(previous => ((previous ?? 0) + delta + frameCount) % frameCount);
-  useEffect(() => {
-    if (!asset) return;
-    const controller = new AbortController();
-    for (const item of asset.views.filter(v => v.frame_id == null || v === targetView)) {
-      const image = new Image();
-      image.src = item.image;
-      fetch(item.overlay, { signal: controller.signal }).then(response => {
-        if (!response.ok) throw new Error('Overlay unavailable');
-        return response.text();
-      }).then(svg => {
-        if (!controller.signal.aborted) {
-          const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
-          setOverlays(previous => ({ ...previous, [item.overlay]: document }));
-        }
-      }).catch(() => {});
-    }
-    return () => controller.abort();
-  }, [asset, targetView]);
-
-  useEffect(() => {
-    if (targetView) select(targetView.view_id);
-  }, [targetView]);
-
-  const cachedOverlay = overlaySource ? overlays[overlaySource] : undefined;
-  useEffect(() => {
-    if (!frame || !overlaySource || cachedOverlay) return;
-    const controller = new AbortController();
-    void fetch(overlaySource, { signal: controller.signal }).then(response => {
-      if (!response.ok) throw new Error('Frame overlay unavailable');
-      return response.text();
-    }).then(svg => {
-      if (!controller.signal.aborted) {
-        const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
-        setOverlays(previous => ({ ...previous, [overlaySource]: document }));
-      }
-    }).catch(() => {});
-    return () => controller.abort();
-  }, [frame, overlaySource, cachedOverlay]);
-
+  const frames = asset?.views.filter(v => v.view_id === view?.view_id && v.frame_id != null && ready?.has(v)) ?? [];
+  const frameCount = frames.length;
+  const initial = Math.max(0, view ? frames.indexOf(view) : 0);
+  const step = (delta: number) => setAngle(previous => ((previous ?? initial) + delta + frameCount) % frameCount);
   useEffect(() => { setAngle(undefined); }, [view?.view_id]);
-
-  const displayed = rotated ?? view;
+  const displayed = angle !== undefined && frames[angle] ? frames[angle] :
+    view && ready?.has(view) ? view : frames[0];
+  const frame = displayed && ready?.get(displayed);
+  useLayoutEffect(() => {
+    if (!frame || !canvas.current) return;
+    const {width, height} = canvas.current;
+    const context = canvas.current.getContext('2d');
+    context?.clearRect(0, 0, width, height);
+    context?.drawImage(frame.image, 0, 0, width, height);
+  }, [frame]);
+  const cachedOverlay = frame?.overlay;
   const box = displayed ? '0 0 ' + displayed.width + ' ' + displayed.height : '';
-  const selectedPart = active && loadedImage === imageSource
+  const selectedPart = active && targetView
     && cachedOverlay?.documentElement.getAttribute('viewBox') === box
     ? cachedOverlay.getElementById(active.part_id)
     : null;
@@ -118,11 +104,13 @@ export function Diagram({ asset, active, language }: {
       </div>}
     </div>
     <div className="diagram-stage">
-      {view && imageError !== view.image ? <div className="diagram-art" style={{ aspectRatio: displayed ? displayed.width + '/' + displayed.height : undefined }}
+      {(!ready && (asset || loading)) &&
+        <div className="diagram-loading" role="status">{language === 'ur' ? 'تصویر لوڈ ہو رہی ہے…' : 'Loading diagram…'}</div>}
+      {view && displayed && frame ? <div className="diagram-art" style={{ aspectRatio: displayed ? displayed.width + '/' + displayed.height : undefined }}
         data-rotatable={frameCount > 1}
         onPointerDown={event => {
-          if (!frameCount || event.button !== 0) return;
-          drag.current = { x: event.clientX, angle: angle ?? 0 };
+          if (frameCount < 2 || event.button !== 0) return;
+          drag.current = { x: event.clientX, angle: angle ?? initial };
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
@@ -131,12 +119,24 @@ export function Diagram({ asset, active, language }: {
           setAngle(((index % frameCount) + frameCount) % frameCount);
         }}
         onLostPointerCapture={() => { drag.current = null; }}>
-        <img key={imageSource} src={imageSource} draggable={false} alt={asset?.variant + ' · ' + viewName(view.view_id)}
-          onLoad={() => setLoadedImage(imageSource)}
-          onError={() => frame ? setAngle(undefined) : setImageError(view.image)} />
-        {selectedPart && <svg className="part-overlay" viewBox={box} aria-hidden="true">{outline(selectedPart, 0)}</svg>}
-      </div> : <div className="diagram-empty"><ScanLine size={30} aria-hidden="true" />{t.diagramUnavailable}</div>}
-      {part && view && imageError !== view.image &&
+        <canvas ref={canvas} width={displayed.width} height={displayed.height} role="img"
+          aria-label={asset?.variant + ' · ' + viewName(view.view_id)} />
+        {selectedPart && <svg className="part-overlay" viewBox={box} aria-hidden="true">
+          <defs>
+            <filter id="part-outline" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+              <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="outer"/>
+              <feComposite in="outer" in2="SourceAlpha" operator="out" result="edge"/>
+              <feFlood floodColor="#b77108" result="gold"/>
+              <feComposite in="gold" in2="edge" operator="in" result="border"/>
+              <feFlood floodColor="#ffb328" floodOpacity=".36" result="tint"/>
+              <feComposite in="tint" in2="SourceAlpha" operator="in" result="fill"/>
+              <feMerge><feMergeNode in="fill"/><feMergeNode in="border"/></feMerge>
+            </filter>
+          </defs>
+          <g filter="url(#part-outline)">{outline(selectedPart, 0)}</g>
+        </svg>}
+      </div> : !loading && ready && <div className="diagram-empty"><ScanLine size={30} aria-hidden="true" />{t.diagramUnavailable}</div>}
+      {part && view &&
         <span className="part-label" role="status"><span />{language === 'ur' ? part.label_ur : part.label_en}</span>}
     </div>
     {view && frameCount > 1 && <div className="rotation-controls">

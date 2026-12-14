@@ -75,6 +75,35 @@ test('speech while a pause acknowledgment is pending does not cancel the pause',
   assert.equal(sent.at(-1).payload.action, 'pause');
 });
 
+test('explicit mic request survives a late pause acknowledgment', t => {
+  const { player, sent } = setup(t);
+  player.play();
+  player.pause();
+  player.startQuestion(true);
+  assert.equal(sent.at(-1).type, 'speech.start');
+  player.receive({ protocol: 'rahbar.v1', session_id: 'session', connection_epoch: 'epoch',
+    sequence: 1, generation: 2, event_id: 'paused', type: 'session.state',
+    payload: { cursor: { restart_sentence_id: 'sentence' } } });
+  assert.equal(player.state.phase, 'listening');
+  player.submitQuestion(new Float32Array(1600));
+  assert.equal(sent.at(-1).type, 'speech.end');
+  assert.equal(player.state.phase, 'thinking');
+});
+
+test('manual send uses the current recording once without waiting for silence', t => {
+  const { player, sent } = setup(t);
+  player.captured = new Float32Array(480000);
+  player.samples = 1600;
+  player.startQuestion(true);
+  assert.equal(player.state.canSendVoice, true);
+  player.sendVoice();
+  player.sendVoice();
+  assert.deepEqual(sent.map(event => event.type), ['speech.start', 'audio.input', 'speech.end']);
+  assert.equal(player.state.phase, 'thinking');
+  assert.equal(player.state.microphone, 'off');
+  assert.equal(player.captured, undefined);
+});
+
 for (const outcome of ['answered', 'social', 'clarification']) {
   test(`${outcome} playback confirms the reply without automatically continuing narration`, t => {
     const { player, sent } = setup(t);

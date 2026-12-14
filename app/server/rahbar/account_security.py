@@ -24,7 +24,7 @@ class AccountSecurity:
                 headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
                 if self.secure:
                     headers['Strict-Transport-Security'] = 'max-age=31536000'
-                if account:
+                if account or path.startswith('/dev/'):
                     headers['Cache-Control'] = 'no-store'
                     headers['Pragma'] = 'no-cache'
             await send(message)
