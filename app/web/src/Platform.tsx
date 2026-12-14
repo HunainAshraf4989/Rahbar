@@ -13,47 +13,27 @@ import type { Account } from "./api/contracts.generated";
 import { WhatsAppTutor } from "./WhatsAppTutor";
 import { clearLessonData, labels, useCatalog } from "./catalog";
 
-const questions = [
-  {
-    prompt: ["What is a relay?", "ریلے کیا ہے؟"],
-    options: [
-      ["An electrically controlled switch", "بجلی سے کنٹرول ہونے والا سوئچ"],
-      ["A battery", "بیٹری"],
-      ["A fuse", "فیوز"],
-    ],
-    correct: 0,
-  },
-  {
-    prompt: [
-      "What does the coil produce when current flows through it?",
-      "کوائل میں کرنٹ گزرنے سے کیا پیدا ہوتا ہے؟",
-    ],
-    options: [
-      ["A mechanical lock", "مکینیکل لاک"],
-      ["A magnetic field", "مقناطیسی میدان"],
-      ["Stored fuel", "ذخیرہ شدہ ایندھن"],
-    ],
-    correct: 1,
-  },
-];
+import { PracticePage, usePractice } from "./Practice";
 
 export function Platform({
   page,
   language,
   onAccount,
 }: {
-  page: "quizzes" | "quiz" | "dashboard" | "login" | "signup";
+  page: "quizzes" | "viva" | "quiz" | "dashboard" | "login" | "signup";
   language: Language;
   onAccount: (account: Account | null) => void;
 }) {
   const ur = language === "ur";
   const t = (en: string, urdu: string) => (ur ? urdu : en);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [score, setScore] = useState<number | null>(() => {
-    const value = sessionStorage.getItem("rahbar.preview.quizScore");
-    return value === null ? null : Number(value);
-  });
-  const [submitted, setSubmitted] = useState(false);
+
+  function score(kind: "quiz" | "viva") {
+    const result = practice.data?.latest[kind];
+    if (practice.missing) return t("Not published", "شائع نہیں ہوا");
+    if (practice.failed) return t("Unavailable", "دستیاب نہیں");
+    if (!practice.data) return "…";
+    return result ? <bdi>{result.points} / {result.total}</bdi> : t("Not attempted", "ابھی شروع نہیں کیا");
+  }
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -71,10 +51,12 @@ export function Platform({
   const [error, setError] = useState<number>();
   const { items } = useCatalog(true, page === "dashboard");
   const current = items?.find(row => row.id === sessionStorage.getItem("rahbar.lesson.last")) ?? items?.[0];
+  const practice = usePractice(page === "dashboard" ? current?.id : undefined);
   const summary = current && labels(current, language);
   const lessonProgress = current ? Number(sessionStorage.getItem("rahbar.lesson." + current.id + ".progress") ?? 0) : 0;
   const title = {
-    quiz: t("Relay practice quiz", "ریلے کی مشقی کوئز"),
+    viva: t("Viva", "زبانی جائزہ"),
+    quiz: t("Practice quiz", "مشقی کوئز"),
     quizzes: t("Lesson quizzes", "اسباق کی کوئز"),
     dashboard: t("Your learning, at a glance.", "آپ کی سیکھنے کی پیش رفت"),
     login: t("Log in", "لاگ ان"),
@@ -135,55 +117,20 @@ export function Platform({
 
   function clearDemoProgress() {
     sessionStorage.removeItem("rahbar.preview.account");
-    sessionStorage.removeItem("rahbar.preview.quizScore");
     sessionStorage.removeItem("rahbar.preview.lessonProgress");
     sessionStorage.removeItem("rahbar.relay.session");
-    setScore(null);
     clearLessonData();
   }
 
-  function grade(event: FormEvent) {
-    event.preventDefault();
-    if (Object.keys(answers).length !== questions.length) return;
-    const result = questions.filter(
-      (question, index) => question.correct === answers[index],
-    ).length;
-    sessionStorage.setItem("rahbar.preview.quizScore", String(result));
-    setScore(result);
-    setSubmitted(true);
+  if (page === "quizzes" || page === "quiz" || page === "viva") {
+    return <PracticePage ur={ur} mode={page === "quizzes" ? undefined : page} />;
   }
 
   return (
     <main className={auth ? "auth-page" : "shell platform-page"} id="main">
       <div className="page-heading">
         <h1>{page === "signup" ? t("Create account", "اکاؤنٹ بنائیں") : title}</h1>
-        {(page === "quiz" || page === "dashboard") && (
-          <p>
-            {t(
-              "Practice progress is kept in this browser session.",
-              "مشقی پیش رفت اس براؤزر سیشن میں محفوظ ہے۔",
-            )}
-          </p>
-        )}
       </div>
-      {page === "quizzes" && (
-        <section className="panel quiz-entry">
-          <span className="dashboard-hero-icon">
-            <ClipboardCheck size={22} aria-hidden="true" />
-          </span>
-          <div>
-            <h2>
-              {t("Relay: purpose and operation", "ریلے کا مقصد اور طریقۂ کار")}
-            </h2>
-            <p>
-              {questions.length} {t("questions", "سوالات")}
-            </p>
-          </div>
-          <a className="button primary" href="#quiz/relay">
-            {t("Open quiz", "کوئز کھولیں")}
-          </a>
-        </section>
-      )}
       {page === "dashboard" && (
         <>
           <section className="dashboard-hero">
@@ -217,85 +164,19 @@ export function Platform({
             </div>
             <div className="panel">
               <ClipboardCheck aria-hidden="true" />
-              <dt>{t("Practice quiz", "مشقی کوئز")}</dt>
+              <dt>{t("Quiz", "کوئز")}</dt>
               <dd>
-                {score === null ? (
-                  t("Not attempted", "ابھی شروع نہیں کیا")
-                ) : (
-                  <bdi>
-                    {score} / {questions.length}
-                  </bdi>
-                )}
+                {score("quiz")}
               </dd>
             </div>
             <div className="panel">
               <Mic aria-hidden="true" />
-              <dt>{t("Spoken assessment", "زبانی جائزہ")}</dt>
-              <dd>{t("Pending", "باقی ہے")}</dd>
+              <dt>{t("Spoken viva", "زبانی جائزہ")}</dt>
+              <dd>{score("viva")}</dd>
             </div>
           </dl>
           <WhatsAppTutor language={language} />
         </>
-      )}
-      {page === "quiz" && (
-        <form className="platform-form quiz-form" onSubmit={grade}>
-          {questions.map((question, index) => (
-            <fieldset className="panel platform-card" key={index}>
-              <legend>{question.prompt[ur ? 1 : 0]}</legend>
-              {question.options.map((option, choice) => (
-                <label className="quiz-option" key={choice}>
-                  <input
-                    type="radio"
-                    name={"question-" + index}
-                    required
-                    disabled={submitted}
-                    checked={answers[index] === choice}
-                    onChange={() =>
-                      setAnswers((previous) => ({
-                        ...previous,
-                        [index]: choice,
-                      }))
-                    }
-                  />
-                  {option[ur ? 1 : 0]}
-                </label>
-              ))}
-              {submitted && (
-                <p>
-                  {t("Correct answer", "درست جواب")} ·{" "}
-                  {question.options[question.correct][ur ? 1 : 0]}
-                </p>
-              )}
-            </fieldset>
-          ))}
-          {submitted ? (
-            <div className="player-buttons" role="status">
-              <strong>
-                {t("Score", "نتیجہ")}{" "}
-                <bdi>
-                  {score} / {questions.length}
-                </bdi>
-              </strong>
-              <button
-                className="button secondary"
-                type="button"
-                onClick={() => {
-                  setAnswers({});
-                  setSubmitted(false);
-                }}
-              >
-                {t("Try again", "دوبارہ کوشش کریں")}
-              </button>
-              <a className="button primary" href="#dashboard">
-                {t("View dashboard", "ڈیش بورڈ دیکھیں")}
-              </a>
-            </div>
-          ) : (
-            <button className="button primary">
-              {t("Check answers", "جوابات چیک کریں")}
-            </button>
-          )}
-        </form>
       )}
       {auth && (
         <form
