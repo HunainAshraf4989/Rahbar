@@ -2,6 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'rea
 import type { ReactNode } from 'react';
 import { RotateCcw, RotateCw, ScanLine } from 'lucide-react';
 import type { AssetManifest, VisualTarget } from './api/contracts.generated';
+import { traceRuns } from './partContours';
 import { partCaption } from './partNotes';
 import { copy } from './copy';
 import type { Language } from './copy';
@@ -13,6 +14,13 @@ async function decode(view: View): Promise<[View, Frame]> {
   const image = new Image();
   image.src = view.image;
   const overlay = new DOMParser().parseFromString(view.overlay, 'image/svg+xml');
+  for (const shape of overlay.querySelectorAll('path[d]')) {
+    const contour = traceRuns(shape.getAttribute('d')!);
+    if (contour) {
+      shape.setAttribute('d', contour);
+      shape.setAttribute('fill-rule', 'evenodd');
+    }
+  }
   await image.decode();
   return [view, {image, overlay}];
 }
@@ -35,11 +43,6 @@ function outline(element: Element, key: number): ReactNode {
   for (const name of allowed) {
     const value = element.getAttribute(name === 'fillRule' ? 'fill-rule' : name);
     if (value !== null) props[name] = value;
-  }
-  // Scanline masks are adjacent one-pixel strips. Antialiasing their shared
-  // edges would leave seams that the outline filter treats as borders.
-  if (tag === 'path' && /v1h-\d+zM/.test(String(props.d))) {
-    props.shapeRendering = 'crispEdges';
   }
   return createElement(tag, props, tag === 'g' ? Array.from(element.children, outline) : undefined);
 }
@@ -193,19 +196,7 @@ export function Diagram({ asset, active, language, explore, loading, onDecoded }
           })}
         </svg>}
         {selectedPart && <svg className="part-overlay" viewBox={box} aria-hidden="true">
-          <defs>
-            <filter id="part-outline" filterUnits="userSpaceOnUse" x="0" y="0"
-              width={displayed.width} height={displayed.height} colorInterpolationFilters="sRGB">
-              <feMorphology in="SourceAlpha" operator="dilate" radius={hovered ? 1 : 2.5} result="outer"/>
-              <feComposite in="outer" in2="SourceAlpha" operator="out" result="edge"/>
-              <feFlood floodColor="#b77108" floodOpacity={hovered ? 0.65 : 1} result="gold"/>
-              <feComposite in="gold" in2="edge" operator="in" result="border"/>
-              <feFlood floodColor="#ffb328" floodOpacity={hovered ? 0 : 0.36} result="tint"/>
-              <feComposite in="tint" in2="SourceAlpha" operator="in" result="fill"/>
-              <feMerge><feMergeNode in="fill"/><feMergeNode in="border"/></feMerge>
-            </filter>
-          </defs>
-          <g filter="url(#part-outline)">{outline(selectedPart, 0)}</g>
+          <g className={hovered ? 'part-hover' : 'part-playing'}>{outline(selectedPart, 0)}</g>
         </svg>}
       </div> : !loading && ready && <div className="diagram-empty"><ScanLine size={30} aria-hidden="true" />{t.diagramUnavailable}</div>}
       {hovered && caption ? (

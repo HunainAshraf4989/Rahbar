@@ -1026,9 +1026,17 @@ body:has(.lesson-loader[open]) { overflow: hidden; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Composite the whole silhouette once. Scanline paths have internal edges. */
-  fill: black;
-  stroke: none;
+  fill: #ffcb54;
+  fill-opacity: .16;
+  stroke: #db900d;
+  stroke-width: 3;
+  stroke-linejoin: miter;
+  stroke-miterlimit: 2;
+}
+.part-overlay .part-hover {
+  fill: none;
+  stroke-width: 1.2;
+  stroke-opacity: .65;
 }
 .diagram-loading {
   position: absolute;
