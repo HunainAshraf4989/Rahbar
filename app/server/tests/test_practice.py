@@ -4,9 +4,9 @@ from types import SimpleNamespace as NS
 
 import pytest
 from fastapi import HTTPException
-from rahbar import fuse_questions
+from rahbar import battery_questions, fuse_questions
 from rahbar.engine.audio import pcm_to_wav
-from rahbar.practice import grade_quiz, grade_viva
+from rahbar.practice import BANKS, grade_quiz, grade_viva
 from rahbar.relay_questions import VIVA
 
 
@@ -66,3 +66,15 @@ def test_fuse_questions_are_independent():
                       "Excess current heats the wire.", fuse_questions.VIVA)
     assert result["points"] == 6
     assert result["review"][0]["points"] == fuse_questions.VIVA[0]["points"]
+
+
+def test_battery_practice():
+    bank = BANKS[("relay-demo", "battery-construction-v1", "battery", "battery-construction")]
+    assert bank is battery_questions
+    assert grade_quiz([1, 0, 0, 3, 1], bank.QUIZ)["points"] == 5
+    assert grade_quiz([0, 2, 1, 0, 0], bank.QUIZ)["points"] == 0
+    assert all(len(q["options"]) == 4 for q in bank.QUIZ)
+    result = evaluate([dict(usable=True, first=True, second=False)] * 3,
+                      "Plastic partitions separate the cells.", bank.VIVA)
+    assert result["points"] == 3 and result["total"] == 6
+    assert result["review"][0]["points"] == bank.VIVA[0]["points"]

@@ -12,9 +12,10 @@ from pydantic import BaseModel, ConfigDict
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.audio import validate_wav
 from rahbar.engine.runtime import ProviderError
-from rahbar import fuse_questions, relay_questions
+from rahbar import battery_questions, fuse_questions, relay_questions
 
 BANKS = {
+    ("relay-demo", "battery-construction-v1", "battery", "battery-construction"): battery_questions,
     ("relay-demo", "relay-demo-v1", "relay", "relay-demo"): relay_questions,
     ("relay-demo", "fuse-introduction-v1", "fuse", "fuse-introduction"): fuse_questions,
 }
