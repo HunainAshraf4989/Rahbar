@@ -14,7 +14,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import render3d as rt
-from components import MODELS
+from components import MODELS as COMPONENT_MODELS
+from battery_model import BATTERY_MODEL
+
+MODELS = {**COMPONENT_MODELS, "battery_lead_acid": BATTERY_MODEL}
 
 ROOT = Path(__file__).resolve().parent
 

@@ -24,15 +24,20 @@ sys.path.insert(0, str(ROOT / "tools"))
 validate_published_bundle = importlib.import_module("publish_lesson").package
 
 
-def test_fuse_bundle_has_all_frames_source_and_valid_targets(tmp_path):
-    asset = load_asset("fuse_blade_std", ROOT)
-    content = load_content("fuse-introduction", ROOT)
-    lesson = load_lesson("fuse-introduction", ROOT, asset)
+@pytest.mark.parametrize("key,asset_id,folder_name,frames,publisher", [
+    ("fuse-introduction", "fuse_blade_std", "fuse", 48, "Littelfuse"),
+    ("battery-construction", "battery_lead_acid", "battery", 24, "GS Yuasa"),
+])
+def test_bundle_has_all_frames_source_and_valid_targets(tmp_path, key, asset_id,
+                                                       folder_name, frames, publisher):
+    asset = load_asset(asset_id, ROOT)
+    content = load_content(key, ROOT)
+    lesson = load_lesson(key, ROOT, asset)
 
-    assert len(asset.views) == 48
-    assert len(asset_file_map(ROOT, "fuse_blade_std")) == 96
+    assert len(asset.views) == frames
+    assert len(asset_file_map(ROOT, asset_id)) == frames * 2
     assert len(lesson.sentences) == len(content.entries)
-    assert asset.sources and "Littelfuse" in asset.sources[0]
+    assert asset.sources and publisher in asset.sources[0]
     for entry, sentence in zip(content.entries, lesson.sentences):
         assert sentence.sentence_id == entry.passage_id
         assert sentence.evidence_ids == [entry.passage_id]
@@ -55,15 +60,15 @@ def test_fuse_bundle_has_all_frames_source_and_valid_targets(tmp_path):
             format=AudioFormat(sample_rate=24000))}))
     lesson = lesson.model_copy(update={"sentences": sentences})
     folder = tmp_path / "bundle"
-    assemble_bundle(ROOT, folder, "fuse-introduction", lesson, asset, audio_cache)
+    assemble_bundle(ROOT, folder, key, lesson, asset, audio_cache)
     assert json.loads((folder / "lesson.json").read_text()) == lesson.model_dump(mode="json")
     assert json.loads((folder / "asset.json").read_text()) == asset.model_dump(mode="json")
-    assert (folder / "lesson-source.json").read_bytes() == (ROOT / "content/fuse/lesson-source.json").read_bytes()
+    assert (folder / "lesson-source.json").read_bytes() == (ROOT / "content" / folder_name / "lesson-source.json").read_bytes()
     assert (folder / "provenance.json").is_file()
     assert (folder / "assessments.json").is_file()
-    assert len(list((folder / "assets").iterdir())) == 96
+    assert len(list((folder / "assets").iterdir())) == frames * 2
     _, files = validate_published_bundle(folder, "auto")
-    assert len([name for name in files if name.startswith("assets/")]) == 96
+    assert len([name for name in files if name.startswith("assets/")]) == frames * 2
 
 
 def test_fuse_lesson_rejects_unaddressable_visual_and_bad_provenance(tmp_path):

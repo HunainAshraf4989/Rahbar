@@ -9,7 +9,13 @@ import httpx
 from rahbar.config import load_settings
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.bake import bake_lesson
-from rahbar.engine.lesson import asset_file_map, lesson_directory, load_asset, load_lesson
+from rahbar.engine.lesson import (
+    asset_file_map,
+    lesson_asset_id,
+    lesson_directory,
+    load_asset,
+    load_lesson,
+)
 from rahbar.engine.runtime import ProviderError
 from rahbar.providers.elevenlabs import ElevenLabs
 
@@ -25,6 +31,7 @@ def assemble_bundle(root: Path, folder: Path, lesson_key: str, lesson, asset,
     source_path = {
         "relay-demo": root / "content/relay/lesson-source.json",
         "fuse-introduction": root / "content/fuse/lesson-source.json",
+        "battery-construction": root / "content/battery/lesson-source.json",
     }[lesson_key]
     shutil.copyfile(source_path, folder / "lesson-source.json")
     for name in ("provenance.json", "assessments.json"):
@@ -45,7 +52,7 @@ def assemble_bundle(root: Path, folder: Path, lesson_key: str, lesson, asset,
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lesson", choices=("relay-demo", "fuse-introduction"),
+    parser.add_argument("--lesson", choices=("relay-demo", "fuse-introduction", "battery-construction"),
                         default="relay-demo")
     parser.add_argument("--env-file", type=Path, default=Path(".env"),
                         help="provider settings file; environment variables override it")
@@ -55,7 +62,7 @@ async def main() -> None:
     settings = load_settings(args.env_file)
     root = Path.cwd()
     lesson = load_lesson(args.lesson, root)
-    asset_id = "relay_4pin" if args.lesson == "relay-demo" else "fuse_blade_std"
+    asset_id = lesson_asset_id(args.lesson)
     asset = load_asset(asset_id, root)
     directory = args.output or lesson_directory(root, args.lesson)
     audio_cache = directory if args.lesson == "relay-demo" else root / ".cache/lesson-audio" / args.lesson

@@ -45,8 +45,8 @@ production done. A local bundle alone is not done.
 | Pair | Infographic | Lesson | Assessments | Publication / delivery |
 |---|---|---|---|---|
 | Relay operation (baseline) | Existing exterior/cutaway/rotation reference | Existing seven-segment lesson | Existing preview | Already published |
-| Fuse protection and operation | 24 exterior + 24 cutaway frames; pixel registration and visual review passed | Six sourced Urdu-English segments; narration prepared and transcribed for a content check | Three MCQs + two viva prompts, keys/rubrics authored | Content done; synced to DB and live playback checked; commit and PR pending |
-| Battery construction (in progress) | 12 exterior + 12 cutaway frames; Chrome registration and contact-sheet review passed | Seven sourced Urdu-English segments; narration preparation in progress | Four MCQs + two viva prompts, keys/rubrics authored | Not published |
+| Fuse protection and operation | 24 exterior + 24 cutaway frames; pixel registration and visual review passed | Six sourced Urdu-English segments; narration prepared and transcribed for a content check | Three MCQs + two viva prompts, keys/rubrics authored | Content done; synced to DB and live playback checked; committed and pushed (`a6befe4`); [PR #19](https://github.com/HunainAshraf4989/Rahbar/pull/19) |
+| Battery construction | 12 exterior + 12 cutaway frames; Chrome registration and contact-sheet review passed | Seven sourced Urdu-English segments; narration generated and checked by transcription | Four MCQs + two viva prompts, keys/rubrics authored | Published to DB: `b66869ec-5126-4271-a4be-fe4780244a1f`; 66 bundle files uploaded and checksum-verified |
 | Five-pin changeover relay (unscheduled) | Legacy flat asset; not accepted as the component render | Legacy draft only | Not authored | Not scheduled |
 
 ## Fuse evidence and verification
@@ -73,7 +73,9 @@ the remote corpus.
 
 Verified locally: all 48 overlays match the ID buffers in Chrome, both contact
 sheets were visually inspected against the retained manufacturer reference,
-seven lesson/bundle tests pass (one corpus test skipped in the isolated checkout),
+eight lesson/bundle tests pass (the local-corpus test skips in the isolated checkout;
+its four provenance assertions pass separately against the main checkout for all
+relay, fuse and battery segments),
 two catalog tests pass, and the web production build passes. Narration was checked
 by automated transcription; this does not establish a native-speaker pronunciation
 review. Source and asset review status remain draft.

@@ -1,0 +1,120 @@
+{
+  "title": "Lead-acid battery: construction",
+  "review_status": "draft",
+  "scope": "Conceptual overview of visible lead-acid battery parts and their arrangement. No assembly, servicing, testing, electrolyte handling, safety thresholds, or rating claims.",
+  "source_file_sha256": "69cde1a279dda6cf6c87ddecbf97a326fca737ea12458f10e3bf353a784dbb6a",
+  "entries": [
+    {
+      "passage_id": "battery-case-and-lid",
+      "text": "اس lead-acid battery میں بیرونی plastic case اندر کے حصوں کو جگہ پر رکھتا ہے، اور اس کے اوپر lid ہوتی ہے۔",
+      "cue": "بیٹری کا بیرونی case اور lid دیکھیں۔",
+      "view": "exterior",
+      "frame_id": "00",
+      "part": "case",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "first of all we have the plastic case which holds all the internal components in place on the top we have the plastic lid",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    },
+    {
+      "passage_id": "battery-terminals",
+      "text": "اوپر دو terminals ہیں: ایک positive اور ایک negative۔",
+      "cue": "بیرونی منظر میں دونوں terminals پر توجہ دیں۔",
+      "view": "exterior",
+      "frame_id": "00",
+      "part": "positive_terminal",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "there are two terminals a positive and a negative",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    },
+    {
+      "passage_id": "battery-six-cells",
+      "text": "اس battery کا case چھ الگ chambers میں تقسیم ہے۔ ہر chamber کو cell کہتے ہیں، اور plastic partitions ان cells کو الگ کرتے ہیں۔",
+      "cue": "اندرونی cutaway منظر میں cell partitions دیکھیں۔",
+      "view": "cutaway",
+      "frame_id": "00",
+      "part": "cell_partitions",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "the casing is divided up into six separate chambers each separated by a plastic wall each chamber is known as a cell",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    },
+    {
+      "passage_id": "battery-cell-links",
+      "text": "Cells آپس میں series میں جڑے ہوتے ہیں؛ ایک cell کا negative اگلے cell کے positive سے ملتا ہے۔",
+      "cue": "اندرونی منظر میں cells کے درمیان connectors دیکھیں۔",
+      "view": "cutaway",
+      "frame_id": "00",
+      "part": "intercell_connectors",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "each cell is connected in series the negative of one cell is connected to the positive of the next cell",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    },
+    {
+      "passage_id": "battery-plate-arrangement",
+      "text": "ہر cell میں positive اور negative plates ہوتی ہیں؛ plates ایک دوسرے کے درمیان رکھی جاتی ہیں۔",
+      "cue": "اندرونی منظر میں positive اور negative plates دیکھیں۔",
+      "view": "cutaway",
+      "frame_id": "00",
+      "part": "positive_plates",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "the positive and the negative plates will sit between each other with a small gap in between each plate",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    },
+    {
+      "passage_id": "battery-plate-straps",
+      "text": "ہر cell میں دو plate straps ہیں، ایک positive اور ایک negative۔ ہر strap کئی plates سے جڑا ہوتا ہے۔",
+      "cue": "اندرونی منظر میں plates کے اوپر موجود straps دیکھیں۔",
+      "view": "cutaway",
+      "frame_id": "00",
+      "part": "intercell_connectors",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "notice there are two plate straps in each cell one positive and one negative these are called plate straps because each strap is connected to a number of plates which are sheets of lead",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    },
+    {
+      "passage_id": "battery-separators",
+      "text": "Porous separators positive اور negative plates کو براہ راست چھونے سے روکتے ہیں، جبکہ ions کو گزرنے دیتے ہیں۔",
+      "cue": "اندرونی منظر میں plates کے درمیان separators دیکھیں۔",
+      "view": "cutaway",
+      "frame_id": "00",
+      "part": "separators",
+      "source": {
+        "file": "education_data/BloomQAs/Course2QAs.json",
+        "topic": "Purpose ,Construction and types of battery",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+        "quote": "a porous material that allows ions to flow through it without the materials coming into direct contact with each other",
+        "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+      }
+    }
+  ]
+}
