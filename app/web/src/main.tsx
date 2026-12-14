@@ -275,6 +275,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
       <div className="lesson-grid">
         <Diagram
           loading={phase === "connecting"}
+          explore={phase === "ready" || isComplete}
           onDecoded={setDecodedAsset}
           asset={state.asset}
           active={active?.visual_target}

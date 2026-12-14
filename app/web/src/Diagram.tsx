@@ -2,6 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'rea
 import type { ReactNode } from 'react';
 import { RotateCcw, RotateCw, ScanLine } from 'lucide-react';
 import type { AssetManifest, VisualTarget } from './api/contracts.generated';
+import { partCaption } from './partNotes';
 import { copy } from './copy';
 import type { Language } from './copy';
 
@@ -35,15 +36,45 @@ function outline(element: Element, key: number): ReactNode {
     const value = element.getAttribute(name === 'fillRule' ? 'fill-rule' : name);
     if (value !== null) props[name] = value;
   }
+  // Scanline masks are adjacent one-pixel strips. Antialiasing their shared
+  // edges would leave seams that the outline filter treats as borders.
+  if (tag === 'path' && /v1h-\d+zM/.test(String(props.d))) {
+    props.shapeRendering = 'crispEdges';
+  }
   return createElement(tag, props, tag === 'g' ? Array.from(element.children, outline) : undefined);
 }
 
-export function Diagram({ asset, active, language, loading, onDecoded }: {
+export function Diagram({ asset, active, language, explore, loading, onDecoded }: {
+  explore: boolean;
   onDecoded: (asset: AssetManifest) => void;
   loading?: boolean; asset?: AssetManifest; active?: VisualTarget | null; language: Language;
 }) {
   const t = copy[language];
   const [selected, select] = useState('exterior');
+  const [inspection, inspect] = useState<{ id: string; above: boolean }>();
+  const tooltip = useRef<HTMLDivElement>(null);
+  const pointer = useRef<{ clientX: number; clientY: number } | null>(null);
+  function positionCaption() {
+    const tip = tooltip.current;
+    const stage = tip?.parentElement;
+    if (!tip || !stage) return;
+    const point = pointer.current;
+    tip.toggleAttribute('data-floating', !!point);
+    if (!point) {
+      tip.style.transform = '';
+      return;
+    }
+    const bounds = stage.getBoundingClientRect();
+    const x = point.clientX - bounds.left;
+    const y = point.clientY - bounds.top;
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const left = x + width + 18 > bounds.width && x >= width + 18 ? x - width - 14 : x + 14;
+    const top = y + height + 22 <= bounds.height ? y + 18 : y - height - 12;
+    const clamp = (value: number, limit: number) => Math.max(4, Math.min(value, limit - 4));
+    tip.style.transform = `translate(${clamp(left, bounds.width - width)}px, ${clamp(top, bounds.height - height)}px)`;
+  }
+  useLayoutEffect(positionCaption, [inspection, language]);
   const [angle, setAngle] = useState<number>();
   const drag = useRef<{ x: number; angle: number } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -86,11 +117,13 @@ export function Diagram({ asset, active, language, loading, onDecoded }: {
   }, [frame]);
   const cachedOverlay = frame?.overlay;
   const box = displayed ? '0 0 ' + displayed.width + ' ' + displayed.height : '';
-  const selectedPart = active && targetView
-    && cachedOverlay?.documentElement.getAttribute('viewBox') === box
-    ? cachedOverlay.getElementById(active.part_id)
-    : null;
-  const part = selectedPart ? asset?.parts.find(item => item.part_id === active?.part_id) : undefined;
+  useLayoutEffect(() => { inspect(undefined); }, [frame, explore]);
+  const overlay = cachedOverlay?.documentElement.getAttribute('viewBox') === box ? cachedOverlay : null;
+  const hovered = explore && inspection;
+  const partId = hovered ? hovered.id : targetView && active?.part_id;
+  const selectedPart = partId ? overlay?.getElementById(partId) : null;
+  const part = selectedPart && asset?.parts.find(item => item.part_id === partId);
+  const caption = part && asset && partCaption(asset.asset_id, part, language);
   const viewName = (name: string) => name === 'cutaway' ? t.cutaway : name === 'exterior' ? t.exterior : name.replace(/[_-]/g, ' ');
 
   return <section className="panel diagram" aria-labelledby="diagram-title">
@@ -109,26 +142,65 @@ export function Diagram({ asset, active, language, loading, onDecoded }: {
       {view && displayed && frame ? <div className="diagram-art" style={{ aspectRatio: displayed ? displayed.width + '/' + displayed.height : undefined }}
         data-rotatable={frameCount > 1}
         onPointerDown={event => {
-          if (frameCount < 2 || event.button !== 0) return;
+          if (event.button !== 0) return;
+          if (!(event.target as Element).closest('[data-part]')) inspect(undefined);
+          if (frameCount < 2) return;
           drag.current = { x: event.clientX, angle: angle ?? initial };
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
-          if (!drag.current) return;
+          if (!drag.current || !frameCount) return;
           const index = drag.current.angle + Math.round((event.clientX - drag.current.x) / 12);
           setAngle(((index % frameCount) + frameCount) % frameCount);
         }}
+        onPointerLeave={event => { if (event.pointerType !== 'touch') inspect(undefined); }}
+        onPointerCancel={() => inspect(undefined)}
+        onKeyDown={event => { if (event.key === 'Escape') inspect(undefined); }}
         onLostPointerCapture={() => { drag.current = null; }}>
         <canvas ref={canvas} width={displayed.width} height={displayed.height} role="img"
           aria-label={asset?.variant + ' · ' + viewName(view.view_id)} />
+        {explore && overlay && asset && <svg className="part-hits" viewBox={box}>
+          {asset.parts.map(item => {
+            const shape = overlay.getElementById(item.part_id);
+            if (!shape) return null;
+            const info = partCaption(asset.asset_id, item, language);
+            const show = (target: SVGGElement) => {
+              const bounds = target.getBoundingClientRect();
+              const area = target.ownerSVGElement!.getBoundingClientRect();
+              inspect({ id: item.part_id, above: bounds.top + bounds.height / 2 > area.top + area.height / 2 });
+            };
+            return <g key={item.part_id} data-part={item.part_id} tabIndex={0} role="img"
+              aria-label={[info.name, info.description].filter(Boolean).join('. ')}
+              onPointerEnter={event => {
+                if (drag.current) return;
+                pointer.current = event.pointerType === 'mouse' ? { clientX: event.clientX, clientY: event.clientY } : null;
+                show(event.currentTarget);
+              }}
+              onPointerMove={event => {
+                if (drag.current || event.pointerType !== 'mouse') return;
+                pointer.current = { clientX: event.clientX, clientY: event.clientY };
+                positionCaption();
+              }}
+              onPointerLeave={event => { if (event.pointerType !== 'touch') inspect(undefined); }}
+              onPointerDown={event => { if (event.button === 0) show(event.currentTarget); }}
+              onFocus={event => {
+                if (event.currentTarget.matches(':focus-visible')) pointer.current = null;
+                show(event.currentTarget);
+              }}
+              onBlur={() => inspect(undefined)}>
+              {outline(shape, 0)}
+            </g>;
+          })}
+        </svg>}
         {selectedPart && <svg className="part-overlay" viewBox={box} aria-hidden="true">
           <defs>
-            <filter id="part-outline" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-              <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="outer"/>
+            <filter id="part-outline" filterUnits="userSpaceOnUse" x="0" y="0"
+              width={displayed.width} height={displayed.height} colorInterpolationFilters="sRGB">
+              <feMorphology in="SourceAlpha" operator="dilate" radius={hovered ? 1 : 2.5} result="outer"/>
               <feComposite in="outer" in2="SourceAlpha" operator="out" result="edge"/>
-              <feFlood floodColor="#b77108" result="gold"/>
+              <feFlood floodColor="#b77108" floodOpacity={hovered ? 0.65 : 1} result="gold"/>
               <feComposite in="gold" in2="edge" operator="in" result="border"/>
-              <feFlood floodColor="#ffb328" floodOpacity=".36" result="tint"/>
+              <feFlood floodColor="#ffb328" floodOpacity={hovered ? 0 : 0.36} result="tint"/>
               <feComposite in="tint" in2="SourceAlpha" operator="in" result="fill"/>
               <feMerge><feMergeNode in="fill"/><feMergeNode in="border"/></feMerge>
             </filter>
@@ -136,7 +208,12 @@ export function Diagram({ asset, active, language, loading, onDecoded }: {
           <g filter="url(#part-outline)">{outline(selectedPart, 0)}</g>
         </svg>}
       </div> : !loading && ready && <div className="diagram-empty"><ScanLine size={30} aria-hidden="true" />{t.diagramUnavailable}</div>}
-      {part && view &&
+      {hovered && caption ? (
+        <div ref={tooltip} className="part-caption" data-above={hovered.above} role="tooltip">
+          <strong>{caption.name}</strong>
+          {caption.description && <span>{caption.description}</span>}
+        </div>
+      ) : part && view &&
         <span className="part-label" role="status"><span />{language === 'ur' ? part.label_ur : part.label_en}</span>}
     </div>
     {view && frameCount > 1 && <div className="rotation-controls">
