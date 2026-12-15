@@ -20,6 +20,7 @@ from rahbar.retrieval.relay import LocalRelayRetrieval, RelayChecker, RelayNorma
 
 if TYPE_CHECKING:
     from rahbar.engine.course_pipeline import CoursePipeline
+    from rahbar.retrieval.answer import AnswerService
     from rahbar.retrieval.gemini import GeminiRouter
 
 
@@ -37,6 +38,14 @@ def build_pipeline(settings: Settings, client: httpx.AsyncClient,
                             lesson_id="dummy", mode="tutor"))
 
 
+def build_course_answers(router: "GeminiRouter", index: Any, log_directory: Path) -> "AnswerService":
+    """Share the full course index and router, keeping lesson caches per pipeline."""
+    from rahbar.retrieval.answer import AnswerService
+
+    return AnswerService(router, lambda q, k: index.search(q, k),
+        index_version=index.collection, log_path=log_directory / 'retrieval.jsonl')
+
+
 def build_course_pipeline(settings: Settings, client: httpx.AsyncClient, *,
                           router: "GeminiRouter", index: Any, teaching: TeachingContext,
                           source_topics: set[str], source_hash: str,
@@ -47,14 +56,12 @@ def build_course_pipeline(settings: Settings, client: httpx.AsyncClient, *,
     and awaits pipeline.close() before closing the shared HTTP/index clients.
     """
     from rahbar.engine.course_pipeline import CoursePipeline
-    from rahbar.retrieval.answer import AnswerService
     from rahbar.retrieval.cache_lifecycle import LessonCacheLifecycle, source_units
 
     cache = LessonCacheLifecycle(index, source_units(index.records, source_topics, source_hash),
         lesson_id=teaching.lesson_id, content_version=teaching.content_version,
         log_path=log_directory / 'retrieval.jsonl')
-    answers = AnswerService(router, lambda q, k: index.search(q, k),
-        index_version=index.collection, log_path=log_directory / 'retrieval.jsonl')
+    answers = build_course_answers(router, index, log_directory)
     speech = ElevenLabs(settings, client)
     return CoursePipeline(speech, answers, speech, lesson_id=teaching.lesson_id,
         content_version=teaching.content_version, cache=cache,

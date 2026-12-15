@@ -1,7 +1,8 @@
 # WhatsApp tutor
 
-This is an opt-in channel for the existing relay tutor. It does not implement
-Hunain's future retrieval engine or broaden the available lesson content.
+The combined server runs the website, signed webhook and durable workers together.
+Use one process. WhatsApp uses the same course answer service, router and index as
+the website, without selecting a lesson-specific cache.
 
 ## Configuration
 
@@ -16,18 +17,18 @@ Use the ignored repository-root `.env.whatsapp.local`. Never commit credentials.
 | `RAHBAR_WHATSAPP_VERIFY_TOKEN` | Local random verification token; enter the same value in Meta webhook setup |
 | `RAHBAR_WHATSAPP_API_VERSION` | Graph API version supported by the Meta app |
 
-Keep the shared database, Gemini, speech recognition and ElevenLabs configuration
-in the existing ignored root environment files. The ElevenLabs setting is
-`RAHBAR_ELEVENLABS_API_KEY` in `.env`.
-Set `RAHBAR_ANSWER_MODE=gemini` in that file; the WhatsApp channel deliberately
-rejects dummy answer mode.
+Configure the website's Supabase credentials, Gemini and ElevenLabs keys,
+RAHBAR_TUTOR_MODE=course, RAHBAR_COURSE_INDEX_DIRECTORY, and the matching
+Qdrant collection. Install the course dependencies and WhatsApp extra.
+Run the migration once per database with the base schema installed.
 
-Install the project with its `whatsapp` extra, then run from the repository root:
+    pip install '.[whatsapp]' -r tools/retrieval/requirements.txt
+    python tools/migrate_whatsapp.py
+    python -m rahbar.whatsapp
 
-```console
-python tools/migrate_whatsapp.py
-python -m rahbar.whatsapp
-```
+In deployment set PORT and RAHBAR_WEB_ORIGIN to the service port and exact
+HTTPS site origin respectively. Build app/web first for same-origin hosting.
+The combined entry point requires configured WhatsApp and course credentials.
 
 Migrations add account profile columns and separate WhatsApp runtime tables.
 Existing accounts can still sign in; WhatsApp access requires a matching signup
@@ -57,17 +58,18 @@ contain the verify token. Apply equivalent redaction to reverse proxy logs.
 
 Signed requests are verified against the raw body before parsing. Only active
 accounts whose signup phone matches the incoming sender can enqueue work. Unknown
-numbers receive a fixed text registration reminder and cause no speech or tutor
-calls. Reminders are queued separately, contain no saved question text, and are
+numbers receive a fixed registration reminder in the original modality. Voice
+reminders reuse a cached upload. No incoming audio is transcribed for these users. Reminders are queued separately, contain no saved question text, and are
 limited to one per number per minute. They only reply to a received message.
 Duplicate webhook deliveries do not create duplicate reminders. Metadata-only
 reminder receipts expire after eight days and never enter the five-pair history.
 Accounts disabled by the system receive no registration reminder.
 
 Text and voice questions run asynchronously through a durable PostgreSQL queue.
-Workers serialize processing per student, pass the last five completed Q&A pairs
-to a standalone-question resolver, and use the existing grounded relay pipeline
-for answers. Successful responses send text and Opus audio.
+Workers serialize processing per student. Quoting a retained message selects
+that pair. Otherwise course answering applies its usual history budget.
+Text replies skip speech generation. Voice replies send only an Opus voice
+note. The answer stored in history is the text supplied to synthesis.
 
 `wa_history` retains at most five completed Q&A rows per student, enforced by
 database triggers. Quoted message IDs are resolved only within that student's
@@ -91,25 +93,6 @@ remove only their own synthetic accounts.
 Live Meta delivery still requires valid credentials, an HTTPS callback, a webhook
 subscription and an authorized test recipient. Mock transport tests do not verify
 these external settings.
-
-## Tutor answer-quality limitation for Hunain
-
-The current `GeminiGeneration` selects one whole prepared lesson passage rather
-than composing an answer to the particular question. `RelayChecker` verifies an
-exact match to that passage and its provenance; it does not establish that the
-passage fully answers the question. `RelayNormalizer` only permits prepared text.
-Consequently distinct questions can receive the same generic paragraph.
-
-During live testing, a coil-to-switch question received a general relay operation
-summary. A reproduction preserved the question through the WhatsApp context
-resolver; direct calls to the existing generator also selected a generic prepared
-passage. Passage selection varied between calls. This is an answer-quality issue,
-separate from successful WhatsApp text/audio delivery. No changes were made to the
-existing retrieval, generation, checker or normalization implementation.
-
-The future grounded answering pipeline needs question-specific evidence retrieval,
-evidence-backed answer composition, and a relevance/completeness check that
-refuses or asks for clarification when the lesson cannot answer the question.
 
 Official references: [App settings](https://developers.facebook.com/documentation/development/create-an-app/app-dashboard/basic-settings),
 [WhatsApp messages webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages).

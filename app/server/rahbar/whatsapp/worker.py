@@ -48,6 +48,10 @@ class WhatsAppWorker:
     ) -> None:
         self.store, self.meta, self.tutor, self.codec = store, meta, tutor, codec
 
+    async def upload_voice(self, text: str) -> str:
+        wav = await self.tutor.speak(text)
+        return await self.meta.upload(await self.codec.outgoing(wav))
+
     async def send_part(self, lease: Lease, kind: str) -> None:
         if lease.job[kind + "_state"] == "sent":
             return
@@ -97,7 +101,7 @@ class WhatsAppWorker:
                     self.store.update,
                     lease,
                     answer_text=EXPIRED_REFERENCE,
-                    question_text=job["input_content"] if job["message_kind"] == "text" else None,
+                    question_text=None,
                 )
             else:
                 question = job.get("question_text")
@@ -109,19 +113,13 @@ class WhatsAppWorker:
                     else:
                         question = job["input_content"]
                     await asyncio.to_thread(self.store.update, lease, question_text=question)
-                answer, wav = await self.tutor.answer(question, history, reference)
-                ogg = await self.codec.outgoing(wav)
-                media_id = await self.meta.upload(ogg)
-                await asyncio.to_thread(
-                    self.store.update,
-                    lease,
-                    answer_text=answer,
-                    reply_media_id=media_id,
-                    status="ready",
-                )
-        await self.send_part(lease, "text")
-        if lease.job.get("reply_media_id"):
-            await self.send_part(lease, "audio")
+                answer = await self.tutor.answer(question, history, reference)
+                await asyncio.to_thread(self.store.update, lease, answer_text=answer, status="ready")
+        kind = job["message_kind"]
+        if kind == "audio" and not job.get("reply_media_id") and job["audio_state"] != "sent":
+            media_id = await self.upload_voice(job["answer_text"])
+            await asyncio.to_thread(self.store.update, lease, reply_media_id=media_id)
+        await self.send_part(lease, kind)
         await asyncio.to_thread(self.store.finish, lease)
 
     async def run_once(self) -> bool:
@@ -146,11 +144,14 @@ class WhatsAppWorker:
                 await asyncio.to_thread(self.store.finish, lease, "unknown")
             elif lease.job["attempts"] >= 3:
                 try:
-                    if not lease.job.get("text_message_id"):
+                    kind = lease.job["message_kind"]
+                    if lease.job[kind + "_state"] != "sent":
+                        media = await self.upload_voice(UNAVAILABLE) if kind == "audio" else None
                         await asyncio.to_thread(
-                            self.store.update, lease, answer_text=UNAVAILABLE, reply_media_id=None
+                            self.store.update, lease, answer_text=UNAVAILABLE, reply_media_id=media,
+                            question_text=None,
                         )
-                        await self.send_part(lease, "text")
+                        await self.send_part(lease, kind)
                     await asyncio.to_thread(self.store.finish, lease, "failed")
                 except Exception:
                     await asyncio.to_thread(self.store.finish, lease, "unknown")

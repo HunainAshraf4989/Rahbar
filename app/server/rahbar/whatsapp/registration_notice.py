@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from psycopg2.extensions import cursor
@@ -22,8 +23,8 @@ def enqueue_notice(cur: cursor, phone_id: str, message: IncomingMessage) -> None
     """Called under the ingress transaction lock, after the account lookup fails."""
     cur.execute(
         "INSERT INTO rahbar.wa_registration_notices "
-        "(business_phone_id,sender,provider_message_id,source_timestamp) "
-        "SELECT %s,%s,%s,%s WHERE %s BETWEEN extract(epoch FROM now())-86400 "
+        "(business_phone_id,sender,provider_message_id,source_timestamp,message_kind) "
+        "SELECT %s,%s,%s,%s,%s WHERE %s BETWEEN extract(epoch FROM now())-86400 "
         "AND extract(epoch FROM now())+300 AND NOT EXISTS "
         "(SELECT 1 FROM rahbar.learner_accounts WHERE phone_number=%s) AND NOT EXISTS "
         "(SELECT 1 FROM rahbar.wa_registration_notices WHERE business_phone_id=%s "
@@ -36,6 +37,7 @@ def enqueue_notice(cur: cursor, phone_id: str, message: IncomingMessage) -> None
             message.sender,
             message.message_id,
             message.timestamp,
+            message.kind,
             message.timestamp,
             "+" + message.sender,
             phone_id,
@@ -46,7 +48,10 @@ def enqueue_notice(cur: cursor, phone_id: str, message: IncomingMessage) -> None
 
 
 class RegistrationNotices:
-    def __init__(self, pool: ThreadedConnectionPool, phone_id: str, meta: MetaClient) -> None:
+    def __init__(self, pool: ThreadedConnectionPool, phone_id: str, meta: MetaClient,
+                 upload_voice: Callable[[str], Awaitable[str]] | None = None) -> None:
+        self.upload_voice = upload_voice
+        self.registration_media: str | None = None
         self.pool, self.phone_id, self.meta = pool, phone_id, meta
 
     def claim(self) -> dict[str, Any] | None:
@@ -119,9 +124,24 @@ class RegistrationNotices:
             if not await asyncio.to_thread(self.eligible, notice):
                 await asyncio.to_thread(self.finish, notice, "skipped")
                 return True
-            await self.meta.send(
-                notice["sender"], notice["provider_message_id"], text=REGISTRATION_REQUIRED
-            )
+            if notice["message_kind"] == "audio":
+                if self.upload_voice is None:
+                    raise ChannelError("Registration audio unavailable")
+                if not self.registration_media:
+                    self.registration_media = await self.upload_voice(REGISTRATION_REQUIRED)
+                if not await asyncio.to_thread(self.eligible, notice):
+                    await asyncio.to_thread(self.finish, notice, "skipped")
+                    return True
+                try:
+                    await self.meta.send(notice["sender"], notice["provider_message_id"],
+                                         media_id=self.registration_media)
+                except ChannelError:
+                    self.registration_media = None
+                    raise
+            else:
+                await self.meta.send(
+                    notice["sender"], notice["provider_message_id"], text=REGISTRATION_REQUIRED
+                )
         except asyncio.CancelledError:
             await asyncio.shield(asyncio.to_thread(self.finish, notice, "unknown"))
             raise

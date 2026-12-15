@@ -335,9 +335,13 @@ def test_signup_login_profile_and_duplicate_phone(learner, monkeypatch):
                     )
 
 
-def test_full_worker_sends_text_and_audio_and_keeps_pair(learner):
+@pytest.mark.parametrize("kind", ["text", "audio"])
+def test_full_worker_sends_one_reply_and_keeps_pair(learner, kind):
     _, phone, store = learner
-    store.accept([message(phone)])
+    incoming = message(phone)
+    if kind == "audio":
+        incoming = IncomingMessage("wamid.0", phone[1:], int(time.time()), "audio", "123")
+    store.accept([incoming])
     calls = []
 
     class Tutor:
@@ -345,14 +349,31 @@ def test_full_worker_sends_text_and_audio_and_keeps_pair(learner):
             assert question == "What does a relay do?"
             assert history == [] and reference is None
             calls.append("tutor")
-            return "Approved relay answer", b"wav-fixture"
+            return "Approved relay answer"
+
+        async def transcribe(self, wav):
+            assert wav == b"wav-input"
+            return "What does a relay do?"
+
+        async def speak(self, text):
+            calls.append("tts")
+            assert text == "Approved relay answer"
+            return b"wav-fixture"
 
     class Codec:
+        async def incoming(self, data, mime):
+            assert (data, mime) == (b"ogg", "audio/ogg")
+            return b"wav-input"
+
         async def outgoing(self, wav):
             assert wav == b"wav-fixture"
             return b"ogg-fixture"
 
     class Meta:
+        async def download(self, media_id):
+            assert media_id == "123"
+            return b"ogg", "audio/ogg"
+
         async def upload(self, ogg):
             assert ogg == b"ogg-fixture"
             return "12345678"
@@ -364,14 +385,16 @@ def test_full_worker_sends_text_and_audio_and_keeps_pair(learner):
 
     worker = WhatsAppWorker(store, Meta(), Tutor(), Codec())
     assert asyncio.run(worker.run_once())
-    assert calls == ["tutor", "text", "audio"]
+    assert calls == (["tutor", "text"] if kind == "text" else ["tutor", "tts", "audio"])
     store.accept([message(phone, "followup")])
     lease = store.claim()
     assert lease
     pair = store.history(lease)[0]
     assert pair["question_message_id"] == "wamid.0"
-    assert pair["text_message_id"] == "wamid.text"
-    assert pair["audio_message_id"] == "wamid.audio"
+    assert pair["text_message_id"] == ("wamid.text" if kind == "text" else None)
+    assert pair["audio_message_id"] == ("wamid.audio" if kind == "audio" else None)
+    assert pair["reply_kind"] == kind
+    assert resolve_reference([pair], "wamid." + kind) == pair
     assert pair["answer"] == "Approved relay answer"
     with closing(psycopg2.connect(DSN, sslmode="require")) as db, db.cursor() as cur:
         cur.execute(
@@ -406,3 +429,102 @@ def test_real_worker_ambiguous_send_is_not_resent(learner):
     assert asyncio.run(worker.run_once())
     assert len(calls) == 1
     assert not asyncio.run(worker.run_once())
+
+
+def test_unregistered_voice_receives_only_registration_audio(learner):
+    from unittest.mock import AsyncMock
+
+    _, _, store = learner
+    sender = "888" + str(int(uuid4().hex[:10], 16)).zfill(11)[-11:]
+    store.accept([IncomingMessage("wamid.unknown", sender, int(time.time()), "audio", "123")])
+    meta = AsyncMock()
+    upload = AsyncMock(return_value="456")
+    notices = RegistrationNotices(store.pool, store.phone_id, meta, upload)
+    assert asyncio.run(notices.run_once())
+    upload.assert_awaited_once_with(REGISTRATION_REQUIRED)
+    meta.send.assert_awaited_once_with(sender, "wamid.unknown", media_id="456")
+    assert store.claim() is None
+
+
+def test_deployment_runs_course_website_and_whatsapp(learner, tmp_path, monkeypatch):
+    import hashlib
+    import hmac
+    import json
+    import runpy
+    import sys
+    from contextlib import asynccontextmanager
+    from threading import Event
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+    from rahbar.whatsapp.meta import MetaClient
+
+    _, phone, _ = learner
+    monkeypatch.chdir(tmp_path)
+    dist = tmp_path / "app/web/.cache/dist"
+    dist.mkdir(parents=True)
+    (dist / "index.html").write_text("Rahbar")
+    for key, value in {
+        "PORT": "10000",
+        "RAHBAR_DATABASE_URL": DSN,
+        "SUPABASE_URL": "https://example.invalid",
+        "SUPABASE_SECRET_KEY": "fixture",
+        "RAHBAR_ELEVENLABS_API_KEY": "fixture",
+        "RAHBAR_GEMINI_API_KEY": "fixture",
+        "RAHBAR_TUTOR_MODE": "course",
+        "RAHBAR_COURSE_INDEX_DIRECTORY": "index",
+        "RAHBAR_WHATSAPP_PHONE_NUMBER_ID": "12345678",
+        "RAHBAR_WHATSAPP_BUSINESS_ACCOUNT_ID": "87654321",
+        "RAHBAR_WHATSAPP_ACCESS_TOKEN": "fixture",
+        "RAHBAR_WHATSAPP_APP_SECRET": "secret",
+        "RAHBAR_WHATSAPP_VERIFY_TOKEN": "verify",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+    @asynccontextmanager
+    async def index(root, directory):
+        yield SimpleNamespace(collection="offline", search=lambda q, k: [])
+
+    sent = []
+    delivered = Event()
+
+    async def send(self, recipient, question_id, **fields):
+        sent.append((recipient, question_id, fields))
+        delivered.set()
+        return "wamid.response"
+
+    async def generate(self, rules, payload, schema):
+        assert payload["question"] == "Hello"
+        return SimpleNamespace(model="offline", data=dict(
+            outcome="social", message="Welcome!", response_language="en"
+        ))
+
+    def run(app, **options):
+        assert options == dict(host="0.0.0.0", port=10000, access_log=False)
+        with TestClient(app) as client:
+            assert client.get("/").text == "Rahbar"
+            assert client.get("/health/live").json()["answer_mode"] == "course"
+            assert client.get("/dev/lecture/catalog").status_code == 401
+            assert client.get("/webhooks/whatsapp", params={
+                "hub.mode": "subscribe", "hub.verify_token": "verify", "hub.challenge": "123",
+            }).text == "123"
+            message = {"from": phone[1:], "id": "wamid.boot." + phone[1:],
+                       "timestamp": str(int(time.time())), "type": "text", "text": {"body": "Hello"}}
+            value = dict(messaging_product="whatsapp", messages=[message],
+                         metadata=dict(phone_number_id="12345678"))
+            entry = dict(id="87654321", changes=[dict(field="messages", value=value)])
+            body = json.dumps(dict(object="whatsapp_business_account", entry=[entry])).encode()
+            signature = hmac.new(b"secret", body, hashlib.sha256).hexdigest()
+            for _ in range(2):
+                assert client.post("/webhooks/whatsapp", content=body, headers={
+                    "x-hub-signature-256": "sha256=" + signature
+                }).status_code == 200
+            assert delivered.wait(5)
+            assert sent == [(phone[1:], message["id"], {"text": "Welcome!"})]
+
+    monkeypatch.setattr("rahbar.api.shared_index", index)
+    monkeypatch.setattr("rahbar.api.GeminiRouter.generate_once", generate)
+    monkeypatch.setattr(MetaClient, "send", send)
+    monkeypatch.setattr("uvicorn.run", run)
+    monkeypatch.setattr(sys, "argv", ["rahbar.whatsapp"])
+    runpy.run_module("rahbar.whatsapp", run_name="__main__")

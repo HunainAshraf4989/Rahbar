@@ -11,17 +11,22 @@ import httpx
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from rahbar.bootstrap import build_course_pipeline, build_pipeline
+from rahbar.bootstrap import build_course_answers, build_course_pipeline, build_pipeline
 from rahbar.catalog import Catalog
-from rahbar.config import SupabaseSettings, load_retrieval_settings, load_settings, load_supabase_settings
+from rahbar.config import (
+    SupabaseSettings,
+    load_retrieval_settings,
+    load_settings,
+    load_supabase_settings,
+)
 from rahbar.contracts.models import TeachingContext
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.audio import InputError
 from rahbar.engine.lesson import relay_passages
 from rahbar.engine.pipeline import Pipeline
 from rahbar.engine.runtime import ProviderError
-from rahbar.lesson_access import LessonAccess
 from rahbar.lecture_api import LectureGateway, register_lecture_routes
+from rahbar.lesson_access import LessonAccess
 from rahbar.retrieval.gemini import GeminiRouter
 from rahbar.supabase import PostgresSessionStore, StorageError, prepare_cloud_lesson
 from rahbar.website_tutor import course_directory, course_tutor, lesson_teaching, shared_index
@@ -73,6 +78,7 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
 
                         catalog = Catalog(cloud, root / ".cache/supabase-runtime", store, build)
                         app.state.catalog = catalog
+                        app.state.course_answers = build_course_answers(router, index, root / ".cache/logs")
                         try:
                             yield
                         finally:
