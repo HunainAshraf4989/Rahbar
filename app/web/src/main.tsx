@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -67,19 +67,36 @@ function MixedText({ text }: { text: string }) {
   );
 }
 
+function LessonLoader({ ur }: { ur: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog className="lesson-loader" ref={ref} aria-labelledby="loading-title"
+    onCancel={() => location.replace("#course")}>
+    <span className="loading-mark"><AudioLines size={32} aria-hidden="true"/></span>
+    <strong id="loading-title" role="status">{ur ? "سبق تیار ہو رہا ہے…" : "Preparing your lesson…"}</strong>
+    <a href="#course">{ur ? "کورسز پر واپس جائیں" : "Back to courses"}</a>
+  </dialog>;
+}
+
 function Course({ language, selected }: { language: Language; selected?: string }) {
-  const { items, failed } = useCatalog(selected === undefined);
+  const { items, failed } = useCatalog(selected === undefined, true, selected);
   const ur = language === "ur";
   const t = copy[language];
   const Forward = ur ? ArrowLeft : ArrowRight;
   const item = selected !== undefined && items?.find(row => !selected || row.id === selected);
   if (item) return <Lesson key={item.id} language={language} item={item} />;
-  const unavailable = failed || (selected !== undefined && items);
+  if (selected !== undefined && !items && !failed) return <LessonLoader ur={ur}/>;
+  const unavailable = selected !== undefined && items;
   return (
     <main className="shell course-page" id="main">
       <div className="page-heading">
         <h1>{ur ? "میرے کورسز" : "My Courses"}</h1>
         {unavailable ? <p role="alert">{ur ? "سبق دستیاب نہیں ہے۔" : "Lesson unavailable."} <a href="#course">{t.back}</a></p>
+          : failed && !items ? <p role="alert">{ur ? "اسباق لوڈ نہیں ہو سکے۔" : "Couldn’t load lessons."} <button className="button secondary" onClick={() => location.reload()}>{t.reconnect}</button></p>
           : !items ? <p role="status">{ur ? "اسباق لوڈ ہو رہے ہیں…" : "Loading lessons…"}</p>
           : !items.length && <p>{ur ? "ابھی کوئی سبق شائع نہیں ہوا۔" : "No lessons published yet."}</p>}
       </div>
@@ -112,6 +129,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
   useEffect(() => { document.title = text.title + " · " + copy[language].brand; }, [text.title, language]);
   const t = copy[language];
   const [state, setState] = useState(initialPlayerState);
+  const [decodedAsset, setDecodedAsset] = useState<typeof state.asset>();
   const [question, setQuestion] = useState("");
   const player = useRef<RelayPlayer | null>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -119,7 +137,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
   const Back = language === "ur" ? ArrowRight : ArrowLeft;
 
   useEffect(() => {
-    const client = new RelayPlayer(setState, item.id, item.course_id);
+    const client = new RelayPlayer(setState, item.id);
     player.current = client;
     void client.connect();
     return () => {
@@ -163,6 +181,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
     "listening",
     "thinking",
   ].includes(phase);
+  const opening = phase === "connecting" || (phase !== "disconnected" && state.asset !== decodedAsset);
   const isComplete = phase === "complete";
   const canPlay = isPlaying || (!state.awaitingClarification && (phase === "ready" || isComplete));
   const PlayIcon = isPlaying ? Pause : isComplete ? RotateCcw : Play;
@@ -181,8 +200,8 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
   const processing = phase === "thinking";
   const voiceLabel = listening
     ? ur
-      ? "مائیک بند کریں"
-      : "Stop listening"
+      ? "ریکارڈنگ منسوخ کریں"
+      : "Cancel recording"
     : ur
       ? "بول کر سوال پوچھیں"
       : "Ask by voice";
@@ -196,11 +215,11 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
         : "Starting microphone…"
       : phase === "listening"
         ? ur
-          ? "آواز مل گئی · سن رہا ہے"
-          : "Speech detected · listening"
+          ? "وقفہ دیں یا بھیجنے کا بٹن دبائیں"
+          : "Listening. Pause or tap send."
         : listening
           ? ur
-            ? "سن رہا ہے · اب بولیں"
+            ? "اب بولیں"
             : "Listening · speak now"
           : "";
   const ActivityIcon =
@@ -217,6 +236,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
 
   return (
     <main className="shell lesson-page" id="main">
+      {opening && <LessonLoader ur={ur}/>}
       <nav className="breadcrumb" aria-label={t.courses}>
         <a href="#course" aria-label={t.back}>
           <Back size={16} aria-hidden="true" />
@@ -254,6 +274,9 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
 
       <div className="lesson-grid">
         <Diagram
+          loading={phase === "connecting"}
+          explore={phase === "ready" || isComplete}
+          onDecoded={setDecodedAsset}
           asset={state.asset}
           active={active?.visual_target}
           language={language}
@@ -297,7 +320,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
                 <span className="chat-empty-icon">
                   <AudioLines size={23} aria-hidden="true" />
                 </span>
-                <p>{t.chatEmpty}</p>
+                <p>{phase === "connecting" || phase === "loading" || phase === "disconnected" ? t.status[phase] : t.chatEmpty}</p>
               </div>
             ) : (
               <ol className="chat-messages">
@@ -347,11 +370,10 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
                   className={
                     canContinue ? "button primary" : "button chat-play"
                   }
-                  disabled={!canPlay || (listening && phase !== "listening")}
+                  disabled={!canPlay || listening}
                   onClick={() => {
                     if (isPlaying) {
-                      if (listening) void player.current?.toggleMic(true);
-                      if (phase !== "listening") player.current?.pause();
+                      player.current?.pause();
                     } else if (isComplete)
                       void player.current?.connect("restart");
                     else player.current?.play();
@@ -405,7 +427,11 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
               className="lesson-composer"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!listening && player.current?.askText(question)) {
+                if (listening) {
+                  player.current?.sendVoice();
+                  return;
+                }
+                if (player.current?.askText(question)) {
                   followThread.current = true;
                   setQuestion("");
                 }
@@ -413,7 +439,9 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
             >
               <input
                 aria-label={t.ask}
-                placeholder={ur ? "اپنا سوال لکھیں…" : "Write a question…"}
+                readOnly={listening}
+                placeholder={listening ? (ur ? "بولیں یا آواز بھیجیں" : "Speak or send your recording") :
+                  (ur ? "اپنا سوال لکھیں…" : "Write a question…")}
                 dir="auto"
                 maxLength={maxQuestionLength}
                 value={question}
@@ -440,9 +468,9 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
               </button>
               <button
                 className="button primary composer-send"
-                aria-label={t.send}
-                title={t.send}
-                disabled={listening || !canAskText(phase) || !question.trim()}
+                aria-label={listening ? (ur ? "آواز بھیجیں" : "Send voice question") : t.send}
+                title={listening ? (ur ? "آواز بھیجیں" : "Send voice question") : t.send}
+                disabled={listening ? !state.canSendVoice : !canAskText(phase) || !question.trim()}
               >
                 <ArrowUp size={20} aria-hidden="true" />
               </button>
@@ -469,6 +497,12 @@ function App() {
   const [expanded, setExpanded] = useState(
     () => !matchMedia("(max-width: 720px)").matches,
   );
+  useEffect(() => {
+    const mobile = matchMedia("(max-width: 720px)");
+    const resize = () => setExpanded(!mobile.matches);
+    mobile.addEventListener("change", resize);
+    return () => mobile.removeEventListener("change", resize);
+  }, []);
   const isLesson = route === "#lesson" || route.startsWith("#lesson/");
   const platform =
     route === "#quiz"
@@ -484,7 +518,8 @@ function App() {
               : null;
   const auth = platform === "login" || platform === "signup";
   const profile = route === "#profile";
-  const protectedPage = profile || platform === "dashboard";
+  const guideSection = ["#welcome-content", "#about-rahbar", "#how-it-works", "#guide-faq"].includes(route);
+  const protectedPage = !auth && !!route && route !== "#welcome" && !guideSection;
   const t = copy[language];
   const ur = language === "ur";
   const links = [
@@ -508,13 +543,20 @@ function App() {
     platform === "quiz" ? "#quiz" : platform || profile ? route : "#course";
 
   useEffect(() => {
+    if (!protectedPage) {
+      setCheckedRoute(undefined);
+      return;
+    }
     const controller = new AbortController();
     setCheckingAccount(true);
     setAccountUnavailable(false);
     void fetch("/api/v1/me", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (response.status === 401) {
-          if (!controller.signal.aborted) setAccount(null);
+          if (!controller.signal.aborted) {
+            clearLessonData();
+            setAccount(null);
+          }
           return;
         }
         if (!response.ok) throw new Error("Account service unavailable");
@@ -531,7 +573,37 @@ function App() {
         }
       });
     return () => controller.abort();
-  }, [route, sessionCheck]);
+  }, [route, sessionCheck, protectedPage]);
+
+  useEffect(() => {
+    if (!protectedPage) return;
+    const check = () => {
+      if (document.hidden) return;
+      void fetch("/api/v1/me", {cache: "no-store"}).then(response => {
+        if (response.status === 401) {
+          clearLessonData();
+          setAccount(null);
+          location.replace("#login");
+        }
+      }).catch(() => {});
+    };
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("rahbar.auth") : null;
+    if (channel) channel.onmessage = event => {
+      if (event.data !== "logout") return;
+      clearLessonData();
+      setAccount(null);
+      location.replace("#login");
+    };
+    const timer = window.setInterval(check, 30000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      channel?.close();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [protectedPage]);
 
   useEffect(() => {
     if (
@@ -558,6 +630,11 @@ function App() {
     try {
       const response = await fetch("/api/v1/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Logout failed");
+      if (typeof BroadcastChannel === "function") {
+        const channel = new BroadcastChannel("rahbar.auth");
+        channel.postMessage("logout");
+        channel.close();
+      }
       for (const key of [
         "rahbar.preview.account",
         "rahbar.preview.quizScore",
@@ -596,6 +673,12 @@ function App() {
   }, [route, t, checkingAccount, checkedRoute]);
 
   useEffect(() => {
+    if (guideSection) {
+      const section = document.getElementById(route.slice(1));
+      section?.focus({preventScroll: true});
+      section?.scrollIntoView({block: "start"});
+      return;
+    }
     const heading = document.querySelector("main h1");
     if (
       heading instanceof HTMLElement &&
@@ -604,7 +687,7 @@ function App() {
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
     }
-  }, [route]);
+  }, [route, guideSection]);
 
   const brand = (
     <a href="#course" className="brand">
@@ -644,7 +727,7 @@ function App() {
     </nav>
   );
 
-  if (auth || !route || route === "#welcome")
+  if (!protectedPage)
     return (
       <BookWelcome
         language={language}
@@ -653,6 +736,15 @@ function App() {
         onAccount={setAccount}
       />
     );
+
+  if (checkedRoute !== route || checkingAccount || !account) {
+    if (isLesson && !accountUnavailable && (checkedRoute !== route || checkingAccount)) return <LessonLoader ur={ur}/>;
+    return <main className="shell platform-page" id="main" role="status">
+      {accountUnavailable ? <button className="button secondary" onClick={() => setSessionCheck(n => n + 1)}>
+        {ur ? "دوبارہ کوشش کریں" : "Retry sign-in check"}</button>
+        : ur ? "اکاؤنٹ چیک ہو رہا ہے…" : "Checking your account…"}
+    </main>;
+  }
 
   const accountLabel =
     account?.full_name ?? account?.email.split("@")[0] ?? (ur ? "لاگ ان" : "Log in");
@@ -722,33 +814,7 @@ function App() {
               : "Could not log out. Please try again."}
           </p>
         )}
-        {protectedPage &&
-        (checkedRoute !== route ||
-          checkingAccount ||
-          accountUnavailable ||
-          !account) ? (
-          <main id="main" className="shell platform-page" role="status">
-            {accountUnavailable ? (
-              <>
-                <p>
-                  {ur
-                    ? "اکاؤنٹ سروس دستیاب نہیں۔"
-                    : "Account service is unavailable."}
-                </p>
-                <button
-                  className="button secondary"
-                  onClick={() => setSessionCheck((value) => value + 1)}
-                >
-                  {ur ? "دوبارہ کوشش کریں" : "Try again"}
-                </button>
-              </>
-            ) : ur ? (
-              "اکاؤنٹ چیک ہو رہا ہے…"
-            ) : (
-              "Checking your account…"
-            )}
-          </main>
-        ) : profile && account ? (
+        {profile && account ? (
           <AccountSettings
             account={account}
             language={language}

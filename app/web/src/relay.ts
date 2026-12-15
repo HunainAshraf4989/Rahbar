@@ -1,7 +1,7 @@
 import type {
   ApprovedSentence, AssetManifest, AudioChunkEvent, AudioEndEvent, AudioInputEvent,
   AudioStartEvent, ErrorEvent, LessonControlEvent, PlaybackEndedEvent, PlaybackStartedEvent,
-  PreparedLesson, QuestionTextEvent, SentenceApprovedEvent, SessionCreate, SessionState, SessionStateEvent,
+  PreparedLesson, QuestionTextEvent, SentenceApprovedEvent, SessionState, SessionStateEvent,
   SpeechEndEvent, SpeechStartEvent, TranscriptFinalEvent, TurnStartedEvent, TurnCompletedEvent,
 } from './api/contracts.generated';
 import { encodePcm, pcmWave } from './audio';
@@ -16,7 +16,7 @@ type Payload<K extends Outgoing['type']> = Extract<Outgoing, {type: K}>['payload
 export type Phase = 'connecting' | 'disconnected' | 'ready' | 'loading' | 'lesson'
   | 'listening' | 'thinking' | 'answer' | 'complete';
 export type Issue = 'connection' | 'preparation' | 'playback' | 'provider'
-  | 'microphone' | 'noSpeech' | 'tooLong' | 'quota_exhausted' | 'authentication' | 'throttled' | 'timeout';
+  | 'microphone' | 'noInput' | 'noSpeech' | 'tooLong' | 'quota_exhausted' | 'authentication' | 'throttled' | 'timeout';
 
 export type ChatMessage = {
   id: string;
@@ -37,6 +37,7 @@ export interface PlayerState {
   waitingToContinue?: boolean;
   awaitingClarification?: boolean;
   issue?: Issue;
+  canSendVoice?: boolean;
   microphone: 'off' | 'starting' | 'on';
 }
 
@@ -52,6 +53,7 @@ export function canAskText(phase: Phase): boolean {
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
+  if (response.status === 401) location.replace("#login");
   if (!response.ok) throw new Error(String(response.status));
   return response.json() as Promise<T>;
 }
@@ -67,6 +69,10 @@ export class RelayPlayer {
   private microphoneStream?: MediaStream;
   private microphoneContext?: AudioContext;
   private micRequest = 0;
+  private silenceTimer?: ReturnType<typeof setTimeout>;
+  private captured?: Float32Array;
+  private samples = 0;
+  private audibleFrames = 0;
   private epoch = '';
   private generation = 0;
   private sequence = 0;
@@ -85,7 +91,7 @@ export class RelayPlayer {
   };
 
   constructor(private update: (state: PlayerState) => void,
-    private lessonKey: string, private courseId: string) {}
+    private lessonKey: string) {}
 
   private set(patch: Partial<PlayerState>) {
     this.state = { ...this.state, ...patch };
@@ -103,33 +109,13 @@ export class RelayPlayer {
     const query = '?lesson=' + encodeURIComponent(this.lessonKey);
     const storageKey = 'rahbar.lesson.' + this.lessonKey + '.session';
     try {
-      const [lesson, asset] = await Promise.all([
-        fetchJson<PreparedLesson>(lessonPath + query, { signal: abort.signal }),
-        fetchJson<AssetManifest>(lessonPath + '/asset' + query, { signal: abort.signal }),
-      ]);
+      const saved = mode === 'resume' ? sessionStorage.getItem(storageKey) : null;
+      const resume = saved ? '&resume=' + encodeURIComponent(saved) : '';
+      const { lesson, asset, session } = await fetchJson<{
+        lesson: PreparedLesson; asset: AssetManifest; session: SessionState;
+      }>(lessonPath + '/open' + query + resume, { method: 'POST', signal: abort.signal });
       if (this.abort !== abort) return;
       this.set({ lesson, asset });
-      const saved = mode === 'resume' ? sessionStorage.getItem(storageKey) : null;
-      let session: SessionState | undefined;
-      if (saved) {
-        try {
-          session = await fetchJson<SessionState>(sessionPath + '/' + encodeURIComponent(saved) + query, { signal: abort.signal });
-          if (session.cursor.lesson_version !== lesson.lesson_version) session = undefined;
-        } catch (error) {
-          if (!(error instanceof Error) || !['404', '409'].includes(error.message)) throw error;
-        }
-      }
-      if (!session) {
-        const selection: SessionCreate = {
-          course_id: this.courseId, unit_id: lesson.unit_id, lesson_id: lesson.lesson_id,
-          content_version: lesson.content_version, protocol: 'rahbar.v1', visuals: true,
-        };
-        session = await fetchJson<SessionState>(sessionPath + query, {
-          method: 'POST', signal: abort.signal,
-          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(selection),
-        });
-      }
-      if (this.abort !== abort) return;
       const url = new URL(sessionPath + '/' + encodeURIComponent(session.session_id) + '/events' + query, location.href);
       url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const socket = new WebSocket(url);
@@ -140,7 +126,7 @@ export class RelayPlayer {
       this.lastSequence = -1;
       this.eventIds.clear();
       this.set({ session });
-      const handshake = setTimeout(() => { if (!this.epoch) socket.close(); }, 8000);
+      const handshake = setTimeout(() => { if (!this.epoch) socket.close(); }, 20000);
       socket.onmessage = event => {
         if (this.socket !== socket) return;
         try {
@@ -156,10 +142,15 @@ export class RelayPlayer {
           socket.close();
         }
       };
-      socket.onclose = () => {
+      socket.onclose = event => {
         clearTimeout(handshake);
         if (this.socket !== socket) return;
         this.close();
+        if (event.code === 1008) {
+          void fetch('/api/v1/me', {cache: 'no-store'}).then(response => {
+            if (response.status === 401) location.replace('#login');
+          }).catch(() => {});
+        }
         this.set({ phase: 'disconnected', issue: 'connection' });
       };
     } catch (error) {
@@ -434,6 +425,26 @@ export class RelayPlayer {
       vad = await MicVAD.new({
         model: 'v5', baseAssetPath: '/vad/', onnxWASMBasePath: '/vad/', startOnLoad: false,
         audioContext,
+        minSpeechMs: 240,
+        redemptionMs: 1100,
+        onFrameProcessed: (_, frame) => {
+          if (request !== this.micRequest || !this.captured) return;
+          const remaining = this.captured.length - this.samples;
+          this.captured.set(frame.subarray(0, remaining), this.samples);
+          this.samples += Math.min(frame.length, remaining);
+          // Keep manual send available even when noise masks speech boundaries.
+          if (!this.state.canSendVoice) {
+            let power = 0;
+            for (const sample of frame) power += sample * sample;
+            if (Math.sqrt(power / frame.length) > 0.002) this.audibleFrames++;
+            if (this.audibleFrames >= 6) this.set({ canSendVoice: true });
+          }
+          if (this.samples === this.captured.length) {
+            if (this.state.phase === 'listening') this.cancelQuestion('tooLong');
+            else this.set({issue: 'tooLong'});
+            this.stopMic();
+          }
+        },
         getStream: async () => {
           const stream = await navigator.mediaDevices.getUserMedia({
             audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -443,16 +454,23 @@ export class RelayPlayer {
             throw new Error('Microphone request canceled');
           }
           this.microphoneStream = stream;
+          if (singleQuestion) this.captured = new Float32Array(480_000);
+          stream.getAudioTracks()[0]?.addEventListener('ended', () => {
+            if (request !== this.micRequest) return;
+            if (this.state.phase === 'listening') this.cancelQuestion('microphone');
+            this.stopMic();
+            this.set({issue:'microphone'});
+          }, {once:true});
           return stream;
         },
-        onSpeechStart: () => { if (request === this.micRequest) this.startQuestion(); },
+        onSpeechRealStart: () => { if (request === this.micRequest) this.startQuestion(singleQuestion); },
         onSpeechEnd: audio => {
           if (request !== this.micRequest) return;
           this.submitQuestion(audio);
           if (singleQuestion) this.stopMic();
         },
         onVADMisfire: () => {
-          if (request !== this.micRequest) return;
+          if (request !== this.micRequest || this.state.phase !== 'listening') return;
           this.cancelQuestion('noSpeech');
           if (singleQuestion) this.stopMic();
         },
@@ -468,6 +486,15 @@ export class RelayPlayer {
       }
       this.vad = vad;
       this.set({ microphone: 'on' });
+      if (singleQuestion && this.state.phase !== 'listening') {
+        this.silenceTimer = setTimeout(() => {
+          if (request !== this.micRequest || this.state.phase === 'listening') return;
+          if (this.state.canSendVoice) return;
+          const issue = this.audibleFrames ? 'noSpeech' : 'noInput';
+          this.stopMic();
+          this.set({ issue });
+        }, 10000);
+      }
     } catch {
       if (vad) void vad.destroy().catch(() => {});
       if (request === this.micRequest) {
@@ -477,8 +504,19 @@ export class RelayPlayer {
     }
   }
 
+  sendVoice() {
+    if (!this.captured || !this.state.canSendVoice) return;
+    if (this.state.phase !== 'listening') this.startQuestion(true);
+    if (this.state.phase !== 'listening') return;
+    this.submitQuestion(this.captured.subarray(0, this.samples));
+    this.stopMic();
+  }
+
   private stopMic() {
     this.micRequest++;
+    clearTimeout(this.silenceTimer);
+    this.captured = undefined;
+    this.samples = this.audibleFrames = 0;
     const vad = this.vad;
     this.vad = undefined;
     this.microphoneStream?.getTracks().forEach(track => track.stop());
@@ -487,19 +525,24 @@ export class RelayPlayer {
     this.microphoneContext = undefined;
     if (vad) void vad.destroy().catch(() => {});
     if (audioContext) void audioContext.close().catch(() => {});
-    if (this.state.microphone !== 'off') this.set({ microphone: 'off' });
+    if (this.state.microphone !== 'off') this.set({ microphone: 'off', canSendVoice: false });
   }
 
-  private startQuestion() {
-    if (this.pausePending) return;
-    const awaitingPlayback = this.state.phase === 'loading' && this.playRequested;
+  private startQuestion(explicitRequest = false) {
+    if (this.pausePending && !explicitRequest) return;
+    // The server accepts speech.start while the preceding pause is awaiting acknowledgement.
+    // Keep that late snapshot from clearing the new question.
+    const awaitingPlayback = this.state.phase === 'loading' && (this.playRequested || this.pausePending);
     if (!awaitingPlayback && !['lesson', 'ready', 'complete', 'answer', 'thinking'].includes(this.state.phase)) return;
+    this.pausePending = false;
+    this.pauseGeneration = undefined;
+    clearTimeout(this.silenceTimer);
     const interrupted = this.state.active?.sentence_id ?? null;
     this.stopOutput();
     const turn = crypto.randomUUID();
     this.pendingTurn = this.questionTurn = turn;
     this.playRequested = true;
-    this.set({ phase: 'listening', issue: undefined });
+    this.set({ phase: 'listening', issue: undefined, canSendVoice: !!this.captured });
     this.send('speech.start', { playback_sentence_id: interrupted }, turn);
     clearTimeout(this.questionTimer);
     this.questionTimer = setTimeout(() => {

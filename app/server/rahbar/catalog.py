@@ -45,7 +45,7 @@ class Publication:
 
 
 def publications(store: PostgresSessionStore, key: str | None = None) -> list[Publication]:
-    with store.connection() as db, db.cursor() as cur:
+    with store.connection(read=True) as db, db.cursor() as cur:
         cur.execute("""
             SELECT l.lesson_version_id::text,r.course_key,r.content_version,u.unit_key,
                    l.lesson_key,l.lesson_version,p.course_title,p.title,p.description,

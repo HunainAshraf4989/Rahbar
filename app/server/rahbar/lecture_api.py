@@ -2,6 +2,8 @@
 
 import asyncio
 import hashlib
+import base64
+import re
 from contextlib import suppress
 from pathlib import Path
 from time import monotonic
@@ -99,13 +101,44 @@ class LectureGateway:
         return state
 
 
-def register_lecture_routes(app: FastAPI) -> None:
+def diagram_bundle(service: LectureGateway, root: Path) -> AssetManifest:
+    """Inline verified lesson frames in one private response, including legacy turns."""
+    views = []
+    framed = {v.view_id for v in service.asset.views if v.frame_id is not None}
+
+    def append(view, image, overlay, frame_id):
+        mime = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp"}[image.suffix.lower()]
+        content = base64.b64encode(image.read_bytes()).decode("ascii")
+        views.append(view.model_copy(update={
+            "frame_id": frame_id, "image": f"data:image/{mime};base64,{content}",
+            "overlay": overlay.read_text(encoding="utf-8"),
+        }))
+
+    for view in service.asset.views:
+        image = service.asset_files[Path(view.image.split("?")[0]).name]
+        overlay = service.asset_files[Path(view.overlay.split("?")[0]).name]
+        append(view, image, overlay, view.frame_id)
+        if view.view_id in framed:
+            continue
+        prefix = f"{service.asset.asset_id}_{view.view_id}_"
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", prefix):
+            continue
+        for path in sorted((root / "asset_gen/out").glob(prefix + "[0-9][0-9].jpg")):
+            if path.with_suffix(".svg").is_file():
+                append(view, path, path.with_suffix(".svg"), path.stem[-2:])
+    return service.asset.model_copy(update={"views": views})
+
+
+def register_lecture_routes(app: FastAPI, root: Path = Path(".")) -> None:
     router = APIRouter()
 
-    async def gateway(request: Request | WebSocket) -> LectureGateway:
+    async def gateway(request: Request | WebSocket, *, media: bool = False) -> LectureGateway:
         catalog = getattr(request.app.state, "catalog", None)
         key = request.query_params.get("lesson")
         if catalog is not None:
+            # Immutable files already validated for the active lesson need no DB round trip.
+            if media and key and key in catalog.loaded:
+                return catalog.loaded[key][1]
             return await catalog.resolve(key)
         if key is not None and key != "local":
             raise HTTPException(404, "lesson_not_found")
@@ -148,20 +181,37 @@ def register_lecture_routes(app: FastAPI) -> None:
             sentences.append(sentence.model_copy(update={"audio": audio}))
         return service.lesson.model_copy(update={"sentences": sentences})
 
+    @router.post("/dev/lecture/open")
+    async def open_lesson(request: Request, resume: str | None = None):
+        prepared = await lesson(request)
+        service = await gateway(request, media=True)
+
+        async def start():
+            if resume and re.fullmatch("[a-f0-9]{32}", resume):
+                try:
+                    return await service.state(resume)
+                except HTTPException as exc:
+                    if exc.status_code not in (404, 409):
+                        raise
+            return await asyncio.to_thread(service.store.create, service.lesson, True)
+
+        session, frames = await asyncio.gather(start(), asyncio.to_thread(diagram_bundle, service, root))
+        return {"lesson": prepared, "asset": frames, "session": session}
+
     @router.get("/dev/lecture/asset", response_model=AssetManifest)
     async def asset(request: Request) -> AssetManifest:
         return (await gateway(request)).asset
 
     @router.get("/dev/lesson-audio/{filename}")
     async def audio(filename: str, request: Request) -> FileResponse:
-        path = (await gateway(request)).audio_files.get(filename)
+        path = (await gateway(request, media=True)).audio_files.get(filename)
         if path is None:
             raise HTTPException(404, "audio_not_found")
         return FileResponse(path, media_type="audio/wav")
 
     @router.get("/dev/assets/{filename}")
     async def asset_file(filename: str, request: Request) -> FileResponse:
-        path = (await gateway(request)).asset_files.get(filename)
+        path = (await gateway(request, media=True)).asset_files.get(filename)
         if path is None:
             raise HTTPException(404, "asset_not_found")
         return FileResponse(path, headers={"Content-Security-Policy": "default-src 'none'; sandbox",
@@ -185,7 +235,7 @@ def register_lecture_routes(app: FastAPI) -> None:
     async def events(socket: WebSocket, session_id: str) -> None:
         try:
             service = await gateway(socket)
-            await service.state(session_id)
+            state = await service.state(session_id)
         except HTTPException:
             await socket.close(code=1008)
             return
@@ -195,7 +245,8 @@ def register_lecture_routes(app: FastAPI) -> None:
             if previous is not None:
                 await previous.close()
                 await previous.socket.close(code=1000)
-            connection = LectureConnection(socket, await service.state(session_id), service.store,
+                state = await service.state(session_id)
+            connection = LectureConnection(socket, state, service.store,
                 service.lesson, service.directory, service.pipeline, service.conversation(session_id))
             service.connections[session_id] = connection
             try:

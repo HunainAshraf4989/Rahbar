@@ -20,6 +20,7 @@ from rahbar.engine.audio import InputError
 from rahbar.engine.lesson import relay_passages
 from rahbar.engine.pipeline import Pipeline
 from rahbar.engine.runtime import ProviderError
+from rahbar.lesson_access import LessonAccess
 from rahbar.lecture_api import LectureGateway, register_lecture_routes
 from rahbar.retrieval.gemini import GeminiRouter
 from rahbar.supabase import PostgresSessionStore, StorageError, prepare_cloud_lesson
@@ -122,7 +123,10 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
                 await asyncio.to_thread(store.close)
 
     app = FastAPI(title="Rahbar local voice integration", lifespan=lifespan)
-    register_lecture_routes(app)
+    register_lecture_routes(app, root)
+    if pipeline is None and storage_settings is None:
+        # Standalone launch has no account provider. Fail closed for lesson requests.
+        app.add_middleware(LessonAccess)
 
     @app.exception_handler(StorageError)
     async def storage_error(request: Request | WebSocket, exc: StorageError) -> JSONResponse | None:

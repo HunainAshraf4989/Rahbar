@@ -799,6 +799,24 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   background: var(--accent);
 }
+body:has(.lesson-loader[open]) { overflow: hidden; }
+.lesson-loader {
+  border: 1px solid var(--line);
+  margin: auto;
+  padding: 30px 36px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 16px 60px #152e2420;
+}
+.lesson-loader::backdrop { background: #e9e6d885; backdrop-filter: blur(9px); }
+.lesson-loader strong { display:block; font-size: 1.1rem; }
+.lesson-loader a { display:inline-flex; align-items:center; min-height:44px; color:var(--muted); font-size:.87rem; }
+.lesson-loader a:hover { text-decoration: underline; }
+.loading-mark { position: relative; display:grid; place-items:center; width:64px; height:64px; margin: 0 auto 18px; color:var(--teal); }
+.loading-mark::before { content:""; position:absolute; inset:0; border:3px solid var(--tint); border-top-color:var(--accent); border-radius:50%; animation: spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .loading-mark::before { animation: none; } }
 .chat-actions,
 .chat-playback {
   display: flex;
@@ -950,13 +968,13 @@ progress::-moz-progress-bar {
   position: relative;
   width: min(100%, 480px);
 }
-.diagram-art img,
+.diagram-art canvas,
 .part-overlay {
   display: block;
   width: 100%;
   height: 100%;
 }
-.diagram-art img {
+.diagram-art canvas {
   object-fit: contain;
   filter: brightness(1.025);
   mix-blend-mode: multiply;
@@ -968,14 +986,65 @@ progress::-moz-progress-bar {
 .diagram-art:active {
   cursor: grabbing;
 }
+.part-hits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: transparent;
+}
+.part-hits [data-part] { pointer-events: fill; }
+.part-hits [data-part]:focus { outline: none; }
+.part-caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
+  margin: auto;
+  width: fit-content;
+  max-width: 94%;
+  color: var(--muted);
+  pointer-events: none;
+  font-size: .8rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.part-caption strong { color: var(--ink); font-weight: 500; }
+.part-caption span::before { content: " · "; }
+.part-caption[data-above="true"] { top: 8px; bottom: auto; }
+.part-caption[data-floating] {
+  inset: 0 auto auto 0;
+  margin: 0;
+  max-width: min(235px, 94%);
+  padding: 4px 7px;
+  background: rgb(250 246 234 / 95%);
+  border-radius: 4px;
+  text-align: start;
+  text-wrap: pretty;
+}
 .part-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  fill: #e8b45055;
-  stroke: #d7a63d;
+  fill: #ffcb54;
+  fill-opacity: .16;
+  stroke: #db900d;
   stroke-width: 3;
-  stroke-linejoin: round;
+  stroke-linejoin: miter;
+  stroke-miterlimit: 2;
+}
+.part-overlay .part-hover {
+  fill: none;
+  stroke-width: 1.2;
+  stroke-opacity: .65;
+}
+.diagram-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
 }
 .part-label {
   position: absolute;

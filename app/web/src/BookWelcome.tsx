@@ -4,6 +4,7 @@ import { ArrowRight, ArrowLeft, AudioLines, X } from "lucide-react";
 import { Platform } from "./Platform";
 import type { Language } from "./copy";
 import type { Account } from "./api/contracts.generated";
+import { WelcomeGuide } from "./WelcomeGuide";
 import "./welcome.css";
 
 export function BookWelcome({
@@ -142,6 +143,7 @@ export function BookWelcome({
   }
   const Forward = ur ? ArrowLeft : ArrowRight;
   return (
+    <>
     <div className="welcome" data-lifting={lifting} data-revealing={revealing}>
       <a className="welcome-skip" href="#welcome-content">{t("Skip to content", "مواد پر جائیں")}</a>
       <header className="welcome-header">
@@ -261,5 +263,7 @@ export function BookWelcome({
         </div>
       )}
     </div>
+    {!page && <WelcomeGuide ur={ur} />}
+    </>
   );
 }

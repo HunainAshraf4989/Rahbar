@@ -4,15 +4,18 @@ import hashlib
 import json
 import re
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
+from threading import BoundedSemaphore
 from typing import Any
-from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
+from uuid import UUID, uuid4
 
 import httpx
 from psycopg2.pool import ThreadedConnectionPool  # type: ignore[import-untyped]
 
 from rahbar.config import SupabaseSettings
+from rahbar.lesson_access import learner, session_principal
 from rahbar.contracts.models import (
     AudioFormat,
     Capabilities,
@@ -33,8 +36,10 @@ class PostgresSessionStore(SessionStore):
 
     def __init__(self, settings: SupabaseSettings) -> None:
         try:
+            # Keep connections warm for the lesson and simultaneous preview requests.
+            self.slots = BoundedSemaphore(4)
             self.pool = ThreadedConnectionPool(
-                1, 4, settings.database_url, sslmode="require", connect_timeout=10,
+                3, 4, settings.database_url, sslmode="require", connect_timeout=10,
                 application_name="rahbar-lecture", keepalives=1, keepalives_idle=15,
                 keepalives_interval=5, keepalives_count=3, tcp_user_timeout=30000,
                 options="-c statement_timeout=15000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=30000")
@@ -45,21 +50,34 @@ class PostgresSessionStore(SessionStore):
         self.pool.closeall()
 
     @contextmanager
-    def connection(self) -> Iterator[Any]:
+    def connection(self, *, read: bool = False) -> Iterator[Any]:
         db = None
         broken = False
+        if not self.slots.acquire(timeout=10):
+            raise StorageError("Database busy")
         try:
             db = self.pool.getconn()
-            with db:
-                yield db
+            if read:
+                # Single SELECTs do not need a separate BEGIN and COMMIT over the network.
+                db.autocommit = True
+                try:
+                    yield db
+                finally:
+                    db.autocommit = False
+            else:
+                with db:
+                    yield db
         except (KeyError, StorageError):
             raise
         except Exception:
             broken = True
             raise StorageError("Supabase database operation failed") from None
         finally:
-            if db is not None:
-                self.pool.putconn(db, close=broken or bool(db.closed))
+            try:
+                if db is not None:
+                    self.pool.putconn(db, close=broken or bool(db.closed))
+            finally:
+                self.slots.release()
 
     def release(self) -> tuple[str, str]:
         with self.connection() as db, db.cursor() as cur:
@@ -72,7 +90,7 @@ class PostgresSessionStore(SessionStore):
 
     def bind(self, lesson: PreparedLesson) -> None:
         self.lesson = lesson
-        with self.connection() as db, db.cursor() as cur:
+        with self.connection(read=True) as db, db.cursor() as cur:
             cur.execute("SELECT l.lesson_version_id::text,u.unit_version_id::text FROM rahbar.lesson_versions l "
                         "JOIN rahbar.unit_versions u USING(unit_version_id) "
                         "JOIN rahbar.course_releases r USING(release_id) WHERE r.course_key=%s "
@@ -91,28 +109,34 @@ class PostgresSessionStore(SessionStore):
         sid, cid, epoch = (str(UUID(value)) for value in
                            (state.session_id, state.cursor.cursor_id, state.connection_epoch))
         with self.connection() as db, db.cursor() as cur:
-            cur.execute("SELECT generation,connection_epoch::text,cursor_id::text,lesson_version_id::text "
-                        "FROM rahbar.engine_sessions WHERE session_id=%s FOR UPDATE", (sid,))
+            cur.execute("SELECT e.generation,e.connection_epoch::text,e.cursor_id::text,"
+                        "e.lesson_version_id::text,c.revision FROM rahbar.engine_sessions e "
+                        "JOIN rahbar.lesson_cursors c USING(cursor_id) WHERE e.session_id=%s FOR UPDATE", (sid,))
             old = cur.fetchone()
             if old:
                 if (old[0] > state.generation or (old[0] == state.generation and old[1] != epoch)
                         or old[2] != cid or old[3] != self.lesson_version_id):
                     raise StorageError("Stale session update rejected")
-                cur.execute("SELECT revision FROM rahbar.lesson_cursors WHERE cursor_id=%s FOR UPDATE", (cid,))
-                if cur.fetchone()[0] > state.cursor.revision:
+                if old[4] > state.cursor.revision:
                     raise StorageError("Stale cursor update rejected")
             else:
-                principal = str(uuid5(NAMESPACE_URL, "rahbar:web-demo:" + sid))
-                cur.execute("INSERT INTO rahbar.learning_principals(principal_id,host_key,subject_key) "
-                            "VALUES(%s,'rahbar-web-demo',%s)", (principal, sid))
-                cur.execute("INSERT INTO rahbar.lesson_cursors(cursor_id,principal_id,lesson_version_id,"
-                            "restart_segment_key) VALUES(%s,%s,%s,%s)",
-                            (cid, principal, self.lesson_version_id, state.cursor.restart_sentence_id))
-                cur.execute("INSERT INTO rahbar.engine_sessions(session_id,principal_id,unit_version_id,"
-                            "lesson_version_id,cursor_id,mode,idempotency_key,request_digest) "
-                            "VALUES(%s,%s,%s,%s,%s,'tutor',%s,%s)",
-                            (sid, principal, self.unit_version_id, self.lesson_version_id, cid, sid,
-                             hashlib.sha256(sid.encode()).digest()))
+                principal = session_principal(sid, learner.get())
+                cur.execute("""
+                    INSERT INTO rahbar.learning_principals(principal_id,host_key,subject_key)
+                    VALUES(%s,'rahbar-web-demo',%s);
+                    INSERT INTO rahbar.lesson_cursors(cursor_id,principal_id,lesson_version_id,
+                        restart_segment_key,last_completed_segment_key,revision)
+                    VALUES(%s,%s,%s,%s,%s,%s);
+                    INSERT INTO rahbar.engine_sessions(session_id,principal_id,unit_version_id,
+                        lesson_version_id,cursor_id,mode,idempotency_key,request_digest,
+                        confirmed_segment_key,connection_epoch,generation,paused,visuals_enabled)
+                    VALUES(%s,%s,%s,%s,%s,'tutor',%s,%s,%s,%s,%s,%s,%s)
+                """, (principal, sid, cid, principal, self.lesson_version_id,
+                      state.cursor.restart_sentence_id, state.cursor.last_completed_sentence_id,
+                      state.cursor.revision, sid, principal, self.unit_version_id, self.lesson_version_id,
+                      cid, sid, hashlib.sha256(sid.encode()).digest(), state.context.confirmed_sentence_id,
+                      epoch, state.generation, state.paused, state.capabilities.visuals))
+                return
             cur.execute("UPDATE rahbar.engine_sessions SET confirmed_segment_key=%s,connection_epoch=%s,"
                         "generation=%s,paused=%s,visuals_enabled=%s WHERE session_id=%s",
                         (state.context.confirmed_sentence_id, epoch, state.generation, state.paused,
@@ -127,17 +151,19 @@ class PostgresSessionStore(SessionStore):
             sid = str(UUID(session_id))
         except ValueError:
             raise KeyError(session_id) from None
-        with self.connection() as db, db.cursor() as cur:
+        with self.connection(read=True) as db, db.cursor() as cur:
             cur.execute("SELECT e.session_id::text,e.connection_epoch::text,e.generation,e.paused,"
                         "e.visuals_enabled,e.confirmed_segment_key,c.cursor_id::text,c.revision,"
                         "c.last_completed_segment_key,c.restart_segment_key,l.lesson_version,l.lesson_key,"
-                        "u.unit_key,r.content_version,r.course_key FROM rahbar.engine_sessions e "
+                        "u.unit_key,r.content_version,r.course_key,e.principal_id::text FROM rahbar.engine_sessions e "
                         "JOIN rahbar.lesson_cursors c USING(cursor_id) "
                         "JOIN rahbar.lesson_versions l ON l.lesson_version_id=e.lesson_version_id "
                         "JOIN rahbar.unit_versions u ON u.unit_version_id=e.unit_version_id "
                         "JOIN rahbar.course_releases r USING(release_id) WHERE e.session_id=%s "
                         "AND e.mode='tutor' AND e.ended_at IS NULL", (sid,))
             row = cur.fetchone()
+            if row is not None and learner.get() and row[15] != session_principal(sid, learner.get()):
+                raise KeyError(session_id)
             if row is None or (row[10], row[11], row[12], row[13], row[14]) != (
                     self.lesson.lesson_version, self.lesson.lesson_id, self.lesson.unit_id,
                     self.lesson.content_version, self.course_id):
@@ -198,6 +224,7 @@ def prepare_cloud_lesson(settings: SupabaseSettings, cache: Path,
                 destination = root / "asset_gen/out" / image
                 download(prefix + "/" + name, destination, manifest["files"][name]["sha256"])
                 return destination
+            downloads = []
             for name, metadata in manifest["files"].items():
                 parts = PurePosixPath(name).parts
                 if not re.fullmatch(r"[A-Za-z0-9_./-]+", name) or ".." in parts or PurePosixPath(name).is_absolute() or "\\" in name:
@@ -216,7 +243,11 @@ def prepare_cloud_lesson(settings: SupabaseSettings, cache: Path,
                     destination = root / name
                 else:
                     raise StorageError("Unexpected content file")
-                download(prefix + "/" + name, destination, metadata["sha256"])
+                downloads.append((prefix + "/" + name, destination, metadata["sha256"]))
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                futures = [pool.submit(download, *args) for args in downloads]
+                for future in futures:
+                    future.result()
             return root
     except StorageError:
         raise

@@ -193,12 +193,22 @@ def create_platform_app(*, project_root: Path | None = None,
             issue_session(db, request, response, row[0])
         return Account(account_id=str(row[0]), email=email, full_name=row[2], phone_number=row[3])
 
+    @contextmanager
+    def account_cursor():
+        catalog = getattr(app.state, "catalog", None)
+        if catalog is None:
+            with database() as cursor:
+                yield cursor
+        else:
+            with catalog.store.connection(read=True) as connection, connection.cursor() as cursor:
+                yield cursor
+
     @router.get("/me")
     def me(request: Request) -> Account:
         token = request.cookies.get(COOKIE)
         if not token:
             raise HTTPException(401, "Sign in required")
-        with database() as db:
+        with account_cursor() as db:
             db.execute(
                 "SELECT a.principal_id, a.email, a.full_name, a.phone_number FROM rahbar.auth_sessions s "
                 "JOIN rahbar.learner_accounts a USING (principal_id) "
@@ -209,6 +219,8 @@ def create_platform_app(*, project_root: Path | None = None,
         if not row:
             raise HTTPException(401, "Sign in required")
         return Account(account_id=str(row[0]), email=row[1], full_name=row[2], phone_number=row[3])
+
+    app.state.lesson_auth = (origin, me)
 
     @router.post("/auth/password", status_code=204)
     def change_password(payload: PasswordChange, request: Request, response: Response) -> None:
