@@ -17,5 +17,9 @@
     "All seven source quotes match the corrected cleaned-corpus passage references",
     "All seven narration clips checked through automated transcription",
     "Publisher uploaded and checksum-verified 66 bundle files; database publication appeared in application catalog"
-  ]
+  ],
+  "media_verified": 48,
+  "playback_segments": 7,
+  "database_cursor_revision": 7,
+  "verification": "HTTP media and WebSocket protocol; no human listening claim"
 }

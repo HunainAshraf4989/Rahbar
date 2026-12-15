@@ -46,8 +46,19 @@ production done. A local bundle alone is not done.
 |---|---|---|---|---|
 | Relay operation (baseline) | Existing exterior/cutaway/rotation reference | Existing seven-segment lesson | Existing preview | Already published |
 | Fuse protection and operation | 24 exterior + 24 cutaway frames; pixel registration and visual review passed | Six sourced Urdu-English segments; narration prepared and transcribed for a content check | Three MCQs + two viva prompts, keys/rubrics authored | Content done; synced to DB and live playback checked; committed and pushed (`a6befe4`); [PR #19](https://github.com/HunainAshraf4989/Rahbar/pull/19) |
-| Battery construction | 12 exterior + 12 cutaway frames; Chrome registration and contact-sheet review passed | Seven sourced Urdu-English segments; narration generated and checked by transcription | Four MCQs + two viva prompts, keys/rubrics authored | Published to DB: `b66869ec-5126-4271-a4be-fe4780244a1f`; 66 bundle files uploaded and checksum-verified |
+| Battery construction | 12 exterior + 12 cutaway frames; Chrome registration and contact-sheet review passed | Seven sourced Urdu-English segments; narration generated and checked by transcription | Four MCQs + two viva prompts, keys/rubrics authored | Content done. Published and verified through the app in [PR #19](https://github.com/HunainAshraf4989/Rahbar/pull/19) (`aa8d3ae`). |
 | Five-pin changeover relay (unscheduled) | Legacy flat asset; not accepted as the component render | Legacy draft only | Not authored | Not scheduled |
+
+## Battery evidence and verification
+
+The app served all 24 images and 24 overlays from publication
+`b66869ec-5126-4271-a4be-fe4780244a1f` byte-for-byte. All seven narration
+segments streamed and the saved progress reached revision seven.
+
+See the [release record](../content/battery/release.json),
+[lesson and assessment content](../content/battery/README.md),
+[source mapping](../content/battery/provenance.json) and
+[visual review](../asset_gen/out/components/battery_lead_acid/visual_review.json).
 
 ## Fuse evidence and verification
 
@@ -227,7 +238,7 @@ A source can be marked covered only when all its mapped lesson objectives are do
 | [ ] | `course2:all:theory:1.16` | Thermistor | Leaf | Unresolved |
 | [ ] | `course2:all:theory:1.17` | Logic Gates | Leaf | Unresolved |
 | [ ] | `course2:all:theory:1.18` | Sensors and actuators | Leaf | Unresolved |
-| [ ] | `course2:all:theory:1.19` | Purpose, Construction and types of battery | Leaf | Unresolved |
+| [ ] | `course2:all:theory:1.19` | Purpose, Construction and types of battery | Leaf | Partial coverage by `battery-construction` / `battery_lead_acid`. Purpose and types remain open. |
 | [ ] | `course2:all:theory:1.20` | Charging and discharging of battery | Leaf | Unresolved |
 | [ ] | `course2:all:theory:1.21` | Battery rating | Leaf | Unresolved |
 | [ ] | `course2:all:theory:2.1` | Describe the Purpose, Principle and Construction of starter motor | Leaf | Unresolved |
