@@ -16,6 +16,7 @@ def migrate(root: Path) -> None:
             "001_account_profiles.sql",
             "002_whatsapp_runtime.sql",
             "003_whatsapp_registration_notices.sql",
+            "007_whatsapp_notice_kind.sql",
         ):
             try:
                 with connection.cursor() as cursor:

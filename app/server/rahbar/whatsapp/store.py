@@ -33,6 +33,18 @@ class WhatsAppStore:
             options="-c statement_timeout=10000",
         )
 
+    def check_schema(self) -> None:
+        """Fail startup before accepting messages if channel migrations are missing."""
+        conn = self.pool.getconn()
+        try:
+            with conn, conn.cursor() as cur:
+                cur.execute("SELECT phone_number FROM rahbar.learner_accounts LIMIT 0")
+                cur.execute("SELECT message_kind FROM rahbar.wa_jobs LIMIT 0")
+                cur.execute("SELECT reply_kind FROM rahbar.wa_history LIMIT 0")
+                cur.execute("SELECT message_kind FROM rahbar.wa_registration_notices LIMIT 0")
+        finally:
+            self.pool.putconn(conn)
+
     def close(self) -> None:
         self.pool.closeall()
 
@@ -178,7 +190,7 @@ class WhatsAppStore:
     def history(self, lease: Lease) -> list[dict[str, Any]]:
         with lease.connection, lease.connection.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                "SELECT question_message_id,text_message_id,audio_message_id,question,answer "
+                "SELECT question_message_id,text_message_id,audio_message_id,reply_kind,question,answer "
                 "FROM rahbar.wa_history WHERE principal_id=%s AND business_phone_id=%s "
                 "ORDER BY completed_at DESC,job_id DESC LIMIT 5",
                 (lease.job["principal_id"], self.phone_id),
@@ -211,7 +223,8 @@ class WhatsAppStore:
             raise ValueError("Invalid terminal status")
         job = lease.job
         with lease.connection, lease.connection.cursor() as cur:
-            if job.get("text_message_id") and job.get("question_text") and job.get("answer_text"):
+            delivered = job.get("text_message_id") or job.get("audio_message_id")
+            if status == "done" and delivered and job.get("question_text") and job.get("answer_text"):
                 cur.execute(
                     "INSERT INTO rahbar.wa_history (job_id,principal_id,business_phone_id,"
                     "question_message_id,text_message_id,audio_message_id,question,answer) "
@@ -221,7 +234,7 @@ class WhatsAppStore:
                         job["principal_id"],
                         self.phone_id,
                         job["provider_message_id"],
-                        job["text_message_id"],
+                        job.get("text_message_id"),
                         job.get("audio_message_id"),
                         job["question_text"],
                         job["answer_text"],

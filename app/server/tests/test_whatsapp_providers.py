@@ -2,74 +2,35 @@
 
 import asyncio
 import io
-import json
 import wave
 from types import SimpleNamespace
 
 import httpx
 import pytest
-from rahbar.config import Settings
-from rahbar.contracts.models import TeachingContext
 from rahbar.whatsapp.audio import AudioCodec
 from rahbar.whatsapp.config import WhatsAppSettings
 from rahbar.whatsapp.meta import AmbiguousSend, ChannelError, MetaClient, log_rejection
 from rahbar.whatsapp.tutor import WhatsAppTutor
 
 
-def test_context_resolver_receives_five_pairs_and_explicit_quote():
+def test_course_context_prefers_quoted_pair_and_excludes_provider_ids():
     async def scenario():
-        requests = []
-        seen = []
-        history = [{"question": f"Question {i}", "answer": f"Answer {i}"} for i in range(7)]
+        history = [
+            {"question": f"Q{i}", "answer": f"A{i}", "audio_message_id": str(i)}
+            for i in range(5)
+        ]
+        calls = []
 
-        def handler(request):
-            requests.append(json.loads(request.content))
-            return httpx.Response(
-                200,
-                json={
-                    "candidates": [
-                        {
-                            "finishReason": "STOP",
-                            "content": {
-                                "parts": [
-                                    {
-                                        "text": json.dumps(
-                                            {"question": "What does the relay coil do?"}
-                                        )
-                                    }
-                                ]
-                            },
-                        }
-                    ]
-                },
-            )
+        class Answers:
+            async def answer(self, question, turns, *, context):
+                calls.append((question, turns))
+                return SimpleNamespace(text="Approved answer")
 
-        class Pipeline:
-            async def run_text(self, question, teaching, context):
-                seen.append(question)
-                return SimpleNamespace(
-                    sentences=[SimpleNamespace(canonical_text="Approved answer")],
-                    wav=b"fixture-wave",
-                )
-
-        settings = Settings("fixture", "voice", gemini_api_key="fixture", answer_mode="gemini")
-        teaching = TeachingContext(
-            course_id="relay-demo",
-            content_version="relay-demo-v1",
-            unit_id="relay",
-            lesson_id="relay-demo",
-            mode="tutor",
-        )
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            tutor = WhatsAppTutor(Pipeline(), teaching, settings, client)
-            assert await tutor.answer("What does it do?", history, history[3]) == (
-                "Approved answer",
-                b"fixture-wave",
-            )
-        body = json.loads(requests[0]["contents"][0]["parts"][0]["text"])
-        assert body["history"] == history[-5:]
-        assert body["quoted_pair"] == history[3]
-        assert seen == ["What does the relay coil do?"]
+        tutor = WhatsAppTutor(Answers(), None)
+        assert await tutor.answer("  What   is it?", history, history[0]) == "Approved answer"
+        assert calls[0] == ("What is it?", [{"question": "Q0", "answer": "A0"}])
+        await tutor.answer("Next?", history, None)
+        assert calls[1][1] == [{"question": f"Q{i}", "answer": f"A{i}"} for i in range(5)]
 
     asyncio.run(scenario())
 

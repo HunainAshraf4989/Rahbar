@@ -1,4 +1,4 @@
-"""Optional composition root. The existing platform application is not modified."""
+"""Run the course website and signed WhatsApp webhook in one process."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -10,6 +10,8 @@ from fastapi import FastAPI, HTTPException
 
 from rahbar.config import load_settings, load_supabase_settings
 from rahbar.platform_api import create_platform_app
+from rahbar.providers.elevenlabs import ElevenLabs
+from rahbar.website_tutor import course_directory
 
 from .audio import AudioCodec
 from .config import load_whatsapp_settings
@@ -25,8 +27,8 @@ def create_whatsapp_app(*, project_root: Path | None = None) -> FastAPI:
     root = (project_root or Path.cwd()).resolve()
     settings = load_whatsapp_settings(root)
     providers = load_settings(root / ".env")
-    if providers.answer_mode != "gemini":
-        raise ValueError("WhatsApp requires RAHBAR_ANSWER_MODE=gemini; dummy answers are disabled")
+    if course_directory(root) is None:
+        raise ValueError("WhatsApp requires course mode with a configured course index")
     dsn = load_supabase_settings(root).database_url
     if not dsn:
         raise ValueError("WhatsApp requires a PostgreSQL database")
@@ -43,14 +45,17 @@ def create_whatsapp_app(*, project_root: Path | None = None) -> FastAPI:
             application.state.whatsapp_store = store
             tasks: list[asyncio.Task[None]] = []
             try:
+                await asyncio.to_thread(store.check_schema)
                 async with httpx.AsyncClient(follow_redirects=False) as client:
                     tutor = WhatsAppTutor(
-                        application.state.pipeline, application.state.teaching, providers, client
+                        application.state.course_answers, ElevenLabs(providers, client)
                     )
                     meta = MetaClient(settings, client)
                     worker = WhatsAppWorker(store, meta, tutor, codec)
                     tasks = [asyncio.create_task(worker.run()) for _ in range(2)]
-                    notices = RegistrationNotices(store.pool, settings.phone_number_id, meta)
+                    notices = RegistrationNotices(
+                        store.pool, settings.phone_number_id, meta, worker.upload_voice
+                    )
                     tasks.append(asyncio.create_task(notices.run()))
                     try:
                         yield

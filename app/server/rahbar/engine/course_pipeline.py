@@ -8,7 +8,7 @@ from time import perf_counter
 
 from pydantic import ValidationError
 
-from rahbar.contracts.models import ApprovedSentence, SpeechText, TeachingContext
+from rahbar.contracts.models import ApprovedSentence, ProviderMetadata, SpeechText, TeachingContext
 from rahbar.contracts.ports import STTPort, TTSPort, TurnContext
 from rahbar.engine.audio import InputError, pcm_to_wav, validate_wav
 from rahbar.engine.pipeline import Pipeline, TurnResult
@@ -17,6 +17,37 @@ from rahbar.engine.tracing import PipelineLog, TurnTrace
 from rahbar.retrieval.answer import AnswerService
 from rahbar.retrieval.cache_lifecycle import LessonCacheLifecycle
 from rahbar.retrieval.gemini import QuotaExhausted
+
+
+def course_question(question_input: str) -> str:
+    # Representation normalization only: no linguistic rewriting or inferred intent.
+    question = ' '.join(unicodedata.normalize('NFC', question_input).split())
+    if not 1 <= len(question) <= 2000 or re.search(r'[\u0900-\u097f]', question):
+        raise InputError('Repeat the question in Urdu or English')
+    return question
+
+
+async def course_speech(tts: TTSPort, text: str,
+                        context: TurnContext) -> tuple[bytes, list[ProviderMetadata]]:
+    providers = []
+    speech = SpeechText(sentence_id=f'{context.turn_id}-reply',
+        text=unicodedata.normalize('NFC', text), normalizer_version='course-speech-v1')
+    pcm = bytearray()
+    sequence = 0
+    async for chunk in tts.synthesize(speech, context):
+        check_cancelled(context)
+        if (chunk.sample_rate != 24000 or chunk.audio.sentence_id != speech.sentence_id
+                or chunk.audio.chunk_sequence != sequence):
+            raise InputError('Invalid synthesized audio contract')
+        sequence += 1
+        pcm.extend(base64.b64decode(chunk.audio.data, validate=True))
+        providers.append(chunk.metadata)
+        if len(pcm) > 24000 * 2 * 60:
+            raise InputError('Reply exceeds maximum duration')
+    if not pcm or len(pcm) % 2:
+        raise InputError('Speech provider returned invalid PCM')
+    check_cancelled(context)
+    return pcm_to_wav(bytes(pcm)), providers
 
 
 class CoursePipeline(Pipeline):
@@ -74,10 +105,7 @@ class CoursePipeline(Pipeline):
                 raise InputError('Invalid final transcript identity')
             question_input = transcript.text
             providers.append(transcript.metadata)
-        # Representation normalization only: no linguistic rewriting or inferred intent.
-        question = ' '.join(unicodedata.normalize('NFC', question_input).split())
-        if not 1 <= len(question) <= 2000 or re.search(r'[\u0900-\u097f]', question):
-            raise InputError('Repeat the question in Urdu or English')
+        question = course_question(question_input)
         trace.stage('course_answering')
         check_cancelled(context)
         try:
@@ -96,24 +124,9 @@ class CoursePipeline(Pipeline):
         # ApprovedSentence is a release envelope, not a claim of expert content review.
         sentence = ApprovedSentence(sentence_id=f'{context.turn_id}-reply',
             canonical_text=answer.text, evidence_ids=answer.evidence_ids)
-        speech = SpeechText(sentence_id=sentence.sentence_id,
-            text=unicodedata.normalize('NFC', answer.text), normalizer_version='course-speech-v1')
-        pcm = bytearray()
-        sequence = 0
         trace.stage('tts')
-        async for chunk in self.tts.synthesize(speech, context):
-            check_cancelled(context)
-            if (chunk.sample_rate != 24000 or chunk.audio.sentence_id != speech.sentence_id
-                    or chunk.audio.chunk_sequence != sequence):
-                raise InputError('Invalid synthesized audio contract')
-            sequence += 1
-            pcm.extend(base64.b64decode(chunk.audio.data, validate=True))
-            providers.append(chunk.metadata)
-            if len(pcm) > 24000 * 2 * 60:
-                raise InputError('Reply exceeds maximum duration')
-        if not pcm or len(pcm) % 2:
-            raise InputError('Speech provider returned invalid PCM')
-        check_cancelled(context)
-        return TurnResult(pcm_to_wav(bytes(pcm)), answer.outcome,
+        wav, metadata = await course_speech(self.tts, answer.text, context)
+        providers.extend(metadata)
+        return TurnResult(wav, answer.outcome,
             {'answering': answering_ms, 'total': (perf_counter() - start) * 1000},
             providers, question, [sentence])
