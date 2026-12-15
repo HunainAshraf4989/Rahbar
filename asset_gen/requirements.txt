@@ -1,0 +1,4 @@
+# Versions used for the verified component packages.
+numpy==2.4.6
+Pillow==12.3.0
+websocket-client==1.9.2

@@ -1,0 +1,886 @@
+{
+  "title_en": "Lead-acid starter battery",
+  "title_ur": "لیڈ ایسڈ بیٹری",
+  "variant": "Representative six-cell battery; sectioned plate pack",
+  "curriculum_node": "AE/batteries/construction",
+  "camera_target": [
+    0,
+    90,
+    0
+  ],
+  "distance": 780,
+  "elevation": 24,
+  "hero_azimuth": 25,
+  "parts": {
+    "case": [
+      "Container",
+      "بیرونی خول"
+    ],
+    "lid": [
+      "Lid",
+      "ڈھکن"
+    ],
+    "positive_terminal": [
+      "Positive terminal",
+      "مثبت ٹرمینل"
+    ],
+    "negative_terminal": [
+      "Negative terminal",
+      "منفی ٹرمینل"
+    ],
+    "cell_partitions": [
+      "Cell partitions",
+      "خانوں کی دیواریں"
+    ],
+    "positive_plates": [
+      "Positive plates",
+      "مثبت پلیٹیں"
+    ],
+    "negative_plates": [
+      "Negative plates",
+      "منفی پلیٹیں"
+    ],
+    "separators": [
+      "Separators",
+      "جدا کرنے والی تہیں"
+    ],
+    "intercell_connectors": [
+      "Straps and intercell links",
+      "خانوں کے رابطے"
+    ]
+  },
+  "materials": {
+    "6": {
+      "albedo": [
+        0.23,
+        0.065,
+        0.025
+      ],
+      "specular": 0.12
+    },
+    "7": {
+      "albedo": [
+        0.17,
+        0.19,
+        0.22
+      ],
+      "specular": 0.2
+    },
+    "8": {
+      "albedo": [
+        0.72,
+        0.7,
+        0.59
+      ],
+      "specular": 0.08
+    }
+  },
+  "sources": [
+    {
+      "url": "https://www.yuasa.com/uk/info-hub/how-a-lead-acid-vehicle-battery-is-constructed",
+      "publisher": "GS Yuasa",
+      "document": "How a lead acid vehicle battery is constructed, 2024-09-09",
+      "basis": "Six cells, alternating plates, separators, straps, container and lid"
+    },
+    {
+      "url": "https://www.yuasa.com/uk/info-hub/conventional-automotive-battery-construction",
+      "image_url": "https://www.yuasa.com/media/wysiwyg/IH_Automotive_battery_features_cutawau.png",
+      "publisher": "GS Yuasa",
+      "basis": "Visually inspected manufacturer exploded cutaway",
+      "local_reference": ".cache/visual-references/yuasa-battery-cutaway.png"
+    }
+  ],
+  "limitations": [
+    "Illustrative geometry and plate count; not a dimensioned model of a particular battery.",
+    "Electrolyte and some casing are omitted in the cutaway; the first plate pack is sectioned to expose layers.",
+    "Colours distinguish materials for teaching; no capacity, terminal fit or service procedure is specified."
+  ],
+  "asset_id": "battery_lead_acid",
+  "width": 640,
+  "height": 512,
+  "status": "Draft: rendered and mechanically validated; visual/trade review tracked separately",
+  "reviewed_by": null,
+  "image_model_used": false,
+  "method": "Analytic ray tracing; lossless SVG pixel runs from same render ID buffer",
+  "overlay_format": "SVG path; consumer must support paths, not only legacy polygons",
+  "views": {
+    "exterior": [
+      {
+        "index": 0,
+        "azimuth_deg": 25.0,
+        "png": "exterior_00.png",
+        "svg": "exterior_00.svg",
+        "id_buffer": "exterior_00.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "a03245a07d4620066f3b58830429a87d83fd312fa3c91543a467c23c1cd48db9",
+          "svg": "37f0e5883338ebce37c60c4080d756e327a7c3808c8d81c0f6ddaa9c3fd78f04",
+          "id_buffer": "03fbd77ec98db7d64e21473cd367be026accba4dccd193f45d241d846e9582aa"
+        }
+      },
+      {
+        "index": 1,
+        "azimuth_deg": 55.0,
+        "png": "exterior_01.png",
+        "svg": "exterior_01.svg",
+        "id_buffer": "exterior_01.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "a3d6ab54c170d49b392d2694b3c373ad8a0c568d2eafab35a138838976465e1e",
+          "svg": "577098fc0091d0f00c5b985e540291125d3f339e4a690b3257e5aaad674521cb",
+          "id_buffer": "95d78b5b16f2bd3ff05a05267e9c5fc14dddfb4b73f0eb16d27ca0e11ce51761"
+        }
+      },
+      {
+        "index": 2,
+        "azimuth_deg": 85.0,
+        "png": "exterior_02.png",
+        "svg": "exterior_02.svg",
+        "id_buffer": "exterior_02.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "eb07d0b4eb11667eeff371f9d8431be0ba539dd954952c7e8b3b8d456a6568f8",
+          "svg": "33799c117dc5542e1d0722d702b6b5e4eb51fc0cbae7412bc72fe3b84b180ea8",
+          "id_buffer": "33c9fc463e6cfd94e36571163f6236258f8512170c2fa96bd2691952f70c562b"
+        }
+      },
+      {
+        "index": 3,
+        "azimuth_deg": 115.0,
+        "png": "exterior_03.png",
+        "svg": "exterior_03.svg",
+        "id_buffer": "exterior_03.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "fbe2579fbbc4a7129789364c54d0a3c1c09bec09d0c6f0f5feade2645983eb9c",
+          "svg": "a97eeba838850078df28ac3af64470654fe0b9c838b3af19d7bd410f082dec3b",
+          "id_buffer": "1c3ff8f1ab4a082f199fc6c2cdbe366f4645bcd1cb4b5c05a4ad3c16f314a6c1"
+        }
+      },
+      {
+        "index": 4,
+        "azimuth_deg": 145.0,
+        "png": "exterior_04.png",
+        "svg": "exterior_04.svg",
+        "id_buffer": "exterior_04.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "b4c4bfb023ed08d22bd7e465fee771d1f9a90f082b4149fccab0ca381038774e",
+          "svg": "b51d62d67ba64cddb583a2ff89e8520ac809b26b316ac9e82828e70b775373b4",
+          "id_buffer": "200a53ed4b54a6a9f3e24d24f49ef8ed1317bde95f01cd7b23f65bb7889880fa"
+        }
+      },
+      {
+        "index": 5,
+        "azimuth_deg": 175.0,
+        "png": "exterior_05.png",
+        "svg": "exterior_05.svg",
+        "id_buffer": "exterior_05.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "0b791a1b666b6c2cfdea10267bde298c3051d5cc0dddd1b8ccbf766f3770a270",
+          "svg": "5841955c3e72f4ffd067e6035fb7e9dd0ced32e70c098580d94127ab2831add9",
+          "id_buffer": "5ee5104ea90cce8df08f2cd5132f8698063910639427d2f074b198e04e353b21"
+        }
+      },
+      {
+        "index": 6,
+        "azimuth_deg": 205.0,
+        "png": "exterior_06.png",
+        "svg": "exterior_06.svg",
+        "id_buffer": "exterior_06.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "fe54c19eeb9b8924d73205d5551fe5d39f1adb095b53cdd3df89c66ef530d3c6",
+          "svg": "8395fb4a1bbcf058a615448bfa21453ebd421f0f96661d9c50d4e1fff32a5b03",
+          "id_buffer": "be9db52f03badc63c7bed68c5dbb0102eed465e0178340a2850ec3d624ccd7cc"
+        }
+      },
+      {
+        "index": 7,
+        "azimuth_deg": 235.0,
+        "png": "exterior_07.png",
+        "svg": "exterior_07.svg",
+        "id_buffer": "exterior_07.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "7f54217358d9618b93ab048f0e9cec79e89da45af52488a7647cc457b343e363",
+          "svg": "697f1d5122b306a0eba6afe0b4f97e75d4567c422d1321bf325efc809392d29e",
+          "id_buffer": "719e25cc544c0c3a6e602165ac6f7c91556e94bd1bff5748d5b180e5c8513418"
+        }
+      },
+      {
+        "index": 8,
+        "azimuth_deg": 265.0,
+        "png": "exterior_08.png",
+        "svg": "exterior_08.svg",
+        "id_buffer": "exterior_08.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "9f633f918de089df78fed3bf8e1c8e201e2ae53f5cf523f38afbe34885a217c9",
+          "svg": "a48716ec2e492e7dfd970c82b921a4a80ccbb636fd29976dd946b19a0abbb192",
+          "id_buffer": "4e2d859c6960311a3dca47c8d2802f6c1496759f47a9cb2a2d3ad0d73444df00"
+        }
+      },
+      {
+        "index": 9,
+        "azimuth_deg": 295.0,
+        "png": "exterior_09.png",
+        "svg": "exterior_09.svg",
+        "id_buffer": "exterior_09.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "272100a9bbe6f0a64f3350ecd61f65ca21f59c718eecd1265c9e897cfa67bbcd",
+          "svg": "e4891fe0448cf4b6a52f4c45445899ebd84ec7c5b9ae5a74598b106f4b5821ca",
+          "id_buffer": "1e56eb5ca9459c9e026ba70d89b6664c67f78cff7d8f74cd715c2a65b01942af"
+        }
+      },
+      {
+        "index": 10,
+        "azimuth_deg": 325.0,
+        "png": "exterior_10.png",
+        "svg": "exterior_10.svg",
+        "id_buffer": "exterior_10.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "63c2f6ae6ec25df9fdd73936436c5e54ab34a138ed96c1625460251b63e4bc22",
+          "svg": "3cddef97baeca9252fe6114ee50f097807b483425a1b5143236a03c233e8e9e9",
+          "id_buffer": "501eaa41d36ab1513635fa98909ebce226892b718e3794a35b35167f0553a885"
+        }
+      },
+      {
+        "index": 11,
+        "azimuth_deg": 355.0,
+        "png": "exterior_11.png",
+        "svg": "exterior_11.svg",
+        "id_buffer": "exterior_11.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "lid",
+          "negative_terminal",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "2abcca5c729041e122d22c625ba321d07a2393adcb51b86d2cf13971398077b9",
+          "svg": "2413f808a3db5e612bac42f2063821de83c3e69da7ab19f2835ccfa44f09593a",
+          "id_buffer": "9af37711eadfb24b9788127d50bdfa6c9e584783982f0c2ee267cd73ce1d249c"
+        }
+      }
+    ],
+    "cutaway": [
+      {
+        "index": 0,
+        "azimuth_deg": 25.0,
+        "png": "cutaway_00.png",
+        "svg": "cutaway_00.svg",
+        "id_buffer": "cutaway_00.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "393655a77da33fd27bc37089ed07ac40242ad1410f2a2007a27adfa935d20b98",
+          "svg": "524be16541dbeac3336db5ca4141c0f829c33591bd1e45020da85ecdead23639",
+          "id_buffer": "d210acbdaa58be3616f533b2dc09596ef4e5393c7b2da281e3e964a1559b0d5f"
+        }
+      },
+      {
+        "index": 1,
+        "azimuth_deg": 55.0,
+        "png": "cutaway_01.png",
+        "svg": "cutaway_01.svg",
+        "id_buffer": "cutaway_01.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "b4a7e619716689745f5e424bbb74d8ce76cc1acde9784ffef48254c8f4dce4b0",
+          "svg": "00ae6fb993b670526041c2691c80fb1efb328b0bb589acd23425b64bb8b75b1e",
+          "id_buffer": "3cdfc5ea9c1c54b30666184254a60fce59dbc053234a40d5b01f75fe8bed95c7"
+        }
+      },
+      {
+        "index": 2,
+        "azimuth_deg": 85.0,
+        "png": "cutaway_02.png",
+        "svg": "cutaway_02.svg",
+        "id_buffer": "cutaway_02.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "e78dece21d5baeb3f6c07d7277303b68257d7639cfb6c9c9b1dc751ef5197ac9",
+          "svg": "61fbc42146564b8960e6a54f2ec9857903cde0c3664b0db9a2032e16b8b2ac09",
+          "id_buffer": "19fc23cac7d1dbd9e24af3b449e8acf417ed6a1893113d98e0dca977c009a5c8"
+        }
+      },
+      {
+        "index": 3,
+        "azimuth_deg": 115.0,
+        "png": "cutaway_03.png",
+        "svg": "cutaway_03.svg",
+        "id_buffer": "cutaway_03.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "334a65574a997b9c0592980dfa0495f8194ba66ab85ab736bf73b9f2e2bddde3",
+          "svg": "00e5ac501ee1cba5382124372ea23ae91b18590b907e734e84355b59eea477f5",
+          "id_buffer": "5b9b8e779eb11b6318af8b0bf4f331679d26c5167b819ee2983732a176f34f37"
+        }
+      },
+      {
+        "index": 4,
+        "azimuth_deg": 145.0,
+        "png": "cutaway_04.png",
+        "svg": "cutaway_04.svg",
+        "id_buffer": "cutaway_04.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "7d1ccb1886910d59163190bb86b9a9347173d3462cfda9bd80c0a5277b221c25",
+          "svg": "7cab1e804d56de106e3813cdb13905b5a95e2fb84caaf7083c0b60abcc35bdd0",
+          "id_buffer": "b64cc6dcb9e1ff12a607a77c87335c84d2ef38349285c83dbec603e013405711"
+        }
+      },
+      {
+        "index": 5,
+        "azimuth_deg": 175.0,
+        "png": "cutaway_05.png",
+        "svg": "cutaway_05.svg",
+        "id_buffer": "cutaway_05.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "dce3e54ee6512402e626fb995d12a056890cb3fdc25d9b9d5428c8fa70d5ab58",
+          "svg": "0274f4872c96b3e8f07b751f87fdacd08bee3e767c40c175b577415a6cce1c11",
+          "id_buffer": "28349d2d491861453de9dd7e9d349510ab11e2d317a37ef8360f75ae6e29b953"
+        }
+      },
+      {
+        "index": 6,
+        "azimuth_deg": 205.0,
+        "png": "cutaway_06.png",
+        "svg": "cutaway_06.svg",
+        "id_buffer": "cutaway_06.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "c8de0dfc3fd88301d780754a08b04b699beca4b603e824485806edf92b6b99c9",
+          "svg": "ff17953bf17434defdbee466bbe8237dfcb32b4fc442f14be73d67f68bc3e8b9",
+          "id_buffer": "cb094848958b25db2a93dafd0c3fcf38bcacc627fc451f139f8057f970d99f5e"
+        }
+      },
+      {
+        "index": 7,
+        "azimuth_deg": 235.0,
+        "png": "cutaway_07.png",
+        "svg": "cutaway_07.svg",
+        "id_buffer": "cutaway_07.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "db0d32759d5888abdcc63d9c1223644bf27e24a1e83d58459bd74b14e0b9f47e",
+          "svg": "75afcb1cec03367dba69ab65a267cf2ec63414f88c5c287cadd76bf179af00f2",
+          "id_buffer": "94b55110c3e02614bdfd9767c2054a283e20be324c37af1361d154b3f3018c8f"
+        }
+      },
+      {
+        "index": 8,
+        "azimuth_deg": 265.0,
+        "png": "cutaway_08.png",
+        "svg": "cutaway_08.svg",
+        "id_buffer": "cutaway_08.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "4b4ec143292b1a9bfe79c4df6fdf2cf77187ac82ef50e4d9de404a5f8e31a5eb",
+          "svg": "033e0dfb5500c08d3cb0de6542314724251f9d3d00e700de92dcadc36da269fc",
+          "id_buffer": "1b2b0105b2a6b13116bd178c24d4d60eb54dd4f3361fcff96db883faf22af97d"
+        }
+      },
+      {
+        "index": 9,
+        "azimuth_deg": 295.0,
+        "png": "cutaway_09.png",
+        "svg": "cutaway_09.svg",
+        "id_buffer": "cutaway_09.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal"
+        ],
+        "sha256": {
+          "png": "6bd7c89ee32a44f1bd3ee795db840cb729588797d8af817c1a1ad84918b3ffaa",
+          "svg": "eacd44d30d793c33da309ce400ad9043c42f4e5ee1c41607d8ba29568d72d7c4",
+          "id_buffer": "ead196724a12815ff389ce819f78a4f6edcd08d3d44f571f3546d537f9108cc1"
+        }
+      },
+      {
+        "index": 10,
+        "azimuth_deg": 325.0,
+        "png": "cutaway_10.png",
+        "svg": "cutaway_10.svg",
+        "id_buffer": "cutaway_10.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "c870998564a7d904760470ecb9ad5368cc8f4d8dd315985de325dc2d8ee25a38",
+          "svg": "f8d6e48083876bab65dfca1a741dcfc93a67a0fff718c3c251b72c4a406d3ee0",
+          "id_buffer": "f5e4a300721afbfd3ce74e72da69b8d6a97e5ebe52740f6a79cc82824608e7df"
+        }
+      },
+      {
+        "index": 11,
+        "azimuth_deg": 355.0,
+        "png": "cutaway_11.png",
+        "svg": "cutaway_11.svg",
+        "id_buffer": "cutaway_11.ids.png",
+        "id_palette": [
+          "background",
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "parts": [
+          "case",
+          "cell_partitions",
+          "intercell_connectors",
+          "lid",
+          "negative_plates",
+          "negative_terminal",
+          "positive_plates",
+          "positive_terminal",
+          "separators"
+        ],
+        "sha256": {
+          "png": "0d9f1ab9cdef534e690df4f5139f29ed6cf5fbaee76ac8cd9c1a53a510f5e9fb",
+          "svg": "acc3337a7a7a8df1015942e6f6adc39544c122b13e809a78af0c034b7d36c36d",
+          "id_buffer": "581c02f6aa7978024c3b14708528e85a6df92c4a105c8cde8cd112174bd8c8de"
+        }
+      }
+    ]
+  }
+}

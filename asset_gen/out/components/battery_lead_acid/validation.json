@@ -1,0 +1,348 @@
+{
+  "asset_id": "battery_lead_acid",
+  "checks": [
+    {
+      "view": "exterior",
+      "frame": 0,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 74728,
+        "lid": 27285,
+        "negative_terminal": 1063,
+        "positive_terminal": 964
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 1,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 68964,
+        "lid": 27416,
+        "negative_terminal": 1151,
+        "positive_terminal": 847
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 2,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 47309,
+        "lid": 26072,
+        "negative_terminal": 1157,
+        "positive_terminal": 771
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 3,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 63168,
+        "lid": 27265,
+        "negative_terminal": 1067,
+        "positive_terminal": 764
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 4,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 74721,
+        "lid": 28055,
+        "negative_terminal": 937,
+        "positive_terminal": 790
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 5,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 71881,
+        "lid": 27613,
+        "negative_terminal": 803,
+        "positive_terminal": 884
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 6,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 74728,
+        "lid": 27928,
+        "negative_terminal": 713,
+        "positive_terminal": 1015
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 7,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 68964,
+        "lid": 27672,
+        "negative_terminal": 659,
+        "positive_terminal": 1180
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 8,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 47309,
+        "lid": 25967,
+        "negative_terminal": 668,
+        "positive_terminal": 1298
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 9,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 63168,
+        "lid": 26979,
+        "negative_terminal": 714,
+        "positive_terminal": 1324
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 10,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 74721,
+        "lid": 27375,
+        "negative_terminal": 801,
+        "positive_terminal": 1249
+      }
+    },
+    {
+      "view": "exterior",
+      "frame": 11,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 71881,
+        "lid": 26509,
+        "negative_terminal": 927,
+        "positive_terminal": 1111
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 0,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 25722,
+        "cell_partitions": 17776,
+        "intercell_connectors": 8926,
+        "lid": 7236,
+        "negative_plates": 3306,
+        "negative_terminal": 1555,
+        "positive_plates": 32143,
+        "positive_terminal": 1366,
+        "separators": 2497
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 1,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 26146,
+        "cell_partitions": 23540,
+        "intercell_connectors": 11670,
+        "lid": 6904,
+        "negative_plates": 5077,
+        "negative_terminal": 1567,
+        "positive_plates": 12285,
+        "positive_terminal": 1127,
+        "separators": 5895
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 2,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 17146,
+        "cell_partitions": 15068,
+        "intercell_connectors": 12445,
+        "lid": 5577,
+        "negative_plates": 4891,
+        "negative_terminal": 1493,
+        "positive_plates": 6421,
+        "positive_terminal": 973,
+        "separators": 5778
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 3,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 34333,
+        "cell_partitions": 2045,
+        "intercell_connectors": 10221,
+        "lid": 7063,
+        "negative_plates": 5796,
+        "negative_terminal": 1446,
+        "positive_plates": 9589,
+        "positive_terminal": 1025,
+        "separators": 6956
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 4,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 61568,
+        "cell_partitions": 1078,
+        "intercell_connectors": 5428,
+        "lid": 9514,
+        "negative_plates": 2734,
+        "negative_terminal": 1327,
+        "positive_plates": 3976,
+        "positive_terminal": 1099,
+        "separators": 3434
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 5,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 72511,
+        "cell_partitions": 489,
+        "intercell_connectors": 2276,
+        "lid": 10486,
+        "negative_terminal": 1180,
+        "positive_plates": 175,
+        "positive_terminal": 1256
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 6,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 75346,
+        "cell_partitions": 1000,
+        "intercell_connectors": 3720,
+        "lid": 10018,
+        "negative_plates": 123,
+        "negative_terminal": 1042,
+        "positive_plates": 133,
+        "positive_terminal": 1413
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 7,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 69814,
+        "cell_partitions": 1552,
+        "intercell_connectors": 6865,
+        "lid": 8008,
+        "negative_plates": 140,
+        "negative_terminal": 927,
+        "positive_plates": 48,
+        "positive_terminal": 1471
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 8,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 48289,
+        "cell_partitions": 2088,
+        "intercell_connectors": 9691,
+        "lid": 5057,
+        "negative_plates": 103,
+        "negative_terminal": 886,
+        "positive_plates": 131,
+        "positive_terminal": 1527
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 9,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 47697,
+        "cell_partitions": 17855,
+        "intercell_connectors": 9649,
+        "lid": 6575,
+        "negative_plates": 139,
+        "negative_terminal": 972,
+        "positive_plates": 309,
+        "positive_terminal": 1602
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 10,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 34285,
+        "cell_partitions": 21723,
+        "intercell_connectors": 9266,
+        "lid": 7227,
+        "negative_plates": 1297,
+        "negative_terminal": 1152,
+        "positive_plates": 18890,
+        "positive_terminal": 1633,
+        "separators": 388
+      }
+    },
+    {
+      "view": "cutaway",
+      "frame": 11,
+      "overlay_mismatched_pixels": 0,
+      "clipped": false,
+      "pixel_count": {
+        "case": 20568,
+        "cell_partitions": 10075,
+        "intercell_connectors": 5716,
+        "lid": 7027,
+        "negative_plates": 3705,
+        "negative_terminal": 1404,
+        "positive_plates": 40753,
+        "positive_terminal": 1566,
+        "separators": 2696
+      }
+    }
+  ],
+  "visual_review": "pending"
+}

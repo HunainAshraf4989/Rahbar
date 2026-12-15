@@ -1,0 +1,46 @@
+{
+  "lesson_id": "fuse-introduction",
+  "review_status": "draft",
+  "curriculum": {
+    "source_topic_id": "course1/COURSE1_TOC/theoryTopics/subtopics/T7.1",
+    "unit_id": "unit-e0e55f6580458c9c1339",
+    "title": "Function and Construction of Various Lights, switches, and fuses(Theory)"
+  },
+  "retrieval_mapping_note": "The cleaned passages for this Course1 source are currently mapped to Course2 unit-fcd798311677f73b29fd; the Course1 unit above is not attached to those passages.",
+  "source": {
+    "file": "education_data/BloomQAs/Course1QAs.json",
+    "topic": "Various Lights, switches, and fuses",
+    "row": 0,
+    "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+    "source_file_sha256": "0f356122d204b9a87def476a574cd9785e128148e9d4b7a503c96694e0c72ceb",
+    "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+  },
+  "cleaned_corpus": {
+    "file": ".cache/retrieval/cleaned-v4/passages.jsonl",
+    "sha256": "c2bc06a8871fbf265a464989a63635623db331dc35e653b05b5b6eedf8698bdf",
+    "passage_ids": {
+      "fuse-purpose": "051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133",
+      "fuse-overcurrent-heat": "051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133",
+      "fuse-element-opens": "051b970c798f30b321df872765ec9b7ae7fe6c18f463a51ade9f534361272133",
+      "fuse-open-circuit": "d486784f63f6e7912ee26d4642b6e8c8f4d9f0996930e9298a59b001e3274356",
+      "fuse-current-capacity": "d486784f63f6e7912ee26d4642b6e8c8f4d9f0996930e9298a59b001e3274356",
+      "fuse-relay-contrast": "d486784f63f6e7912ee26d4642b6e8c8f4d9f0996930e9298a59b001e3274356"
+    }
+  },
+  "visual_asset": {
+    "asset_id": "fuse_blade_std",
+    "available_views": ["exterior", "cutaway"],
+    "available_parts": ["body", "blade_L", "blade_R", "element"],
+    "grounding_limit": "The source supports the fuse element's overcurrent opening function. The illustrated blade-fuse form is a generic visual reference; the lesson makes no sourced teaching claim about blade terminals or housing construction."
+  },
+  "objectives": [
+    "State the protective purpose of a fuse.",
+    "Explain how excessive current can create heat and damage wiring or components.",
+    "Explain that the fuse element heats and breaks, opening the circuit.",
+    "Distinguish a fuse's overcurrent protection from a relay's current-control function."
+  ],
+  "withheld_details": [
+    "Blade terminals, fuse housing shape, and internal construction beyond the fuse element are not supported by this lesson source.",
+    "No particular amperage value, universal trip threshold, fuse-selection rule, or service procedure is included."
+  ]
+}

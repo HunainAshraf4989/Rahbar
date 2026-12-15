@@ -1,0 +1,148 @@
+{
+  "lesson_id": "battery-construction",
+  "version": "1",
+  "review_status": "draft",
+  "pass_criteria": {
+    "mcq": "all_correct",
+    "viva": "all_key_points"
+  },
+  "mcqs": [
+    {
+      "id": "battery-case",
+      "prompt": "Lead-acid battery کا plastic case کیا کام کرتا ہے؟",
+      "options": [
+        {
+          "id": "a",
+          "text": "اندر کے حصوں کو جگہ پر رکھتا ہے"
+        },
+        {
+          "id": "b",
+          "text": "Cells کو series میں جوڑتا ہے"
+        },
+        {
+          "id": "c",
+          "text": "Ions کو plates کے درمیان منتقل کرتا ہے"
+        }
+      ],
+      "correct_option_id": "a",
+      "explanation": "plastic case اندر کے اجزاء کو جگہ پر رکھتا ہے۔",
+      "source_refs": [
+        "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d"
+      ]
+    },
+    {
+      "id": "battery-cells",
+      "prompt": "Battery کے اندر ہر الگ chamber کو کیا کہتے ہیں؟",
+      "options": [
+        {
+          "id": "a",
+          "text": "Terminal"
+        },
+        {
+          "id": "b",
+          "text": "Cell"
+        },
+        {
+          "id": "c",
+          "text": "Separator"
+        }
+      ],
+      "correct_option_id": "b",
+      "explanation": "ہر الگ chamber کو cell کہتے ہیں۔",
+      "source_refs": [
+        "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d"
+      ]
+    },
+    {
+      "id": "battery-straps",
+      "prompt": "ہر cell میں plate straps کا کیا تعلق ہوتا ہے؟",
+      "options": [
+        {
+          "id": "a",
+          "text": "دونوں straps صرف plastic case سے جڑے ہوتے ہیں"
+        },
+        {
+          "id": "b",
+          "text": "صرف ایک strap ہوتا ہے جس سے دونوں قسم کی plates جڑی ہوتی ہیں"
+        },
+        {
+          "id": "c",
+          "text": "ایک positive اور ایک negative strap ہوتا ہے، اور ہر strap کئی plates سے جڑا ہوتا ہے"
+        }
+      ],
+      "correct_option_id": "c",
+      "explanation": "ہر cell میں positive اور negative plate straps ہوتے ہیں؛ ہر strap کئی plates سے جڑا ہوتا ہے۔",
+      "source_refs": [
+        "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d"
+      ]
+    },
+    {
+      "id": "battery-separators",
+      "prompt": "Porous separator کا بیان کردہ کردار کیا ہے؟",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cells کو ایک دوسرے سے جوڑنا"
+        },
+        {
+          "id": "b",
+          "text": "Ions کو گزرنے دینا اور plates کو براہ راست چھونے سے روکنا"
+        },
+        {
+          "id": "c",
+          "text": "Battery کے بیرونی case کو بند کرنا"
+        }
+      ],
+      "correct_option_id": "b",
+      "explanation": "Separator ایک porous material ہے جو ions کو گزرنے دیتا ہے مگر plates کو براہ راست ملنے نہیں دیتا۔",
+      "source_refs": [
+        "73d3ac00868ae4a493668a22967c6984038ba2b593731ebd246e785e55f06de5"
+      ]
+    }
+  ],
+  "viva": [
+    {
+      "id": "battery-viva-layout",
+      "prompt": "دکھائی گئی lead-acid battery کے بیرونی حصوں اور cells کی ترتیب بیان کریں۔",
+      "key_points": [
+        {
+          "id": "case",
+          "description": "Plastic case اندر کے حصوں کو جگہ پر رکھتا ہے، اوپر lid ہوتی ہے، اور مثبت و منفی terminals موجود ہوتے ہیں۔"
+        },
+        {
+          "id": "cells",
+          "description": "دکھائی گئی battery کا case چھ chambers میں تقسیم ہے؛ ہر chamber ایک cell ہے۔"
+        },
+        {
+          "id": "links",
+          "description": "Cells series میں جڑے ہوتے ہیں؛ ایک cell کا negative اگلے کا positive سے ملتا ہے۔"
+        }
+      ],
+      "source_refs": [
+        "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d"
+      ]
+    },
+    {
+      "id": "battery-viva-plates",
+      "prompt": "ایک cell کی plates اور ان کے درمیان separator کا کام بتائیں۔",
+      "key_points": [
+        {
+          "id": "plates",
+          "description": "Positive اور negative plates ایک دوسرے کے درمیان رکھی ہوتی ہیں۔"
+        },
+        {
+          "id": "straps",
+          "description": "ہر cell میں positive اور negative plate straps ہوتے ہیں؛ ہر strap کئی plates سے جڑا ہوتا ہے۔"
+        },
+        {
+          "id": "separator",
+          "description": "Porous separator ions کو گزرنے دیتا ہے اور دونوں plate materials کے براہ راست رابطے کو روکتا ہے۔"
+        }
+      ],
+      "source_refs": [
+        "73d3ac00868ae4a493668a22967c6984038ba2b593731ebd246e785e55f06de5",
+        "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d"
+      ]
+    }
+  ]
+}

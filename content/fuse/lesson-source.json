@@ -1,0 +1,98 @@
+{
+  "title": "Fuse: protection and operation",
+  "review_status": "draft",
+  "scope": "Conceptual demonstration only; no physical fuse construction details beyond the sourced fuse element, current values, selection advice or service procedure.",
+  "source_file_sha256": "0f356122d204b9a87def476a574cd9785e128148e9d4b7a503c96694e0c72ceb",
+  "entries": [
+    {
+      "passage_id": "fuse-purpose",
+      "text": "فیوز کا مقصد اس circuit کی حفاظت کرنا ہے جس میں وہ لگا ہوتا ہے۔",
+      "cue": "فیوز کا بیرونی منظر دیکھیں اور اس کا حفاظتی مقصد ذہن میں رکھیں۔",
+      "view": "exterior",
+      "part": "body",
+      "source": {
+        "file": "education_data/BloomQAs/Course1QAs.json",
+        "topic": "Various Lights, switches, and fuses",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+        "quote": "in order to protect the circuit the fuse acts as the weakest point in the circuit",
+        "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+      }
+    },
+    {
+      "passage_id": "fuse-overcurrent-heat",
+      "text": "اگر circuit short ہو جائے تو اس میں اچانک بہت زیادہ current گزر سکتا ہے۔ زیادہ current سے heat پیدا ہوتی ہے، جو wire کی insulation اور خود wire کو پگھلا سکتی ہے، اور دوسرے components کو نقصان پہنچا سکتی ہے۔",
+      "cue": "فیوز کا بیرونی منظر دیکھیں؛ زیادہ current سے تحفظ کا خیال ذہن میں رکھیں۔",
+      "view": "exterior",
+      "part": "body",
+      "source": {
+        "file": "education_data/BloomQAs/Course1QAs.json",
+        "topic": "Various Lights, switches, and fuses",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+        "quote": "if that circuit were to short out you would have a lot of current in that wire all of a sudden and that would generate a lot of heat melting the insulation on the wire and possibly the wire itself",
+        "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+      }
+    },
+    {
+      "passage_id": "fuse-element-opens",
+      "text": "فیوز اس circuit کا کمزور نقطہ ہوتا ہے۔ جب current بہت زیادہ ہو تو اس کے اندر fuse element گرم ہو کر ٹوٹ جاتا ہے؛ یوں فیوز circuit کو disconnect کر دیتا ہے اور current کا بہاؤ رک جاتا ہے۔",
+      "cue": "cutaway منظر میں نمایاں کیے گئے fuse element کو دیکھیں۔",
+      "view": "cutaway",
+      "part": "element",
+      "source": {
+        "file": "education_data/BloomQAs/Course1QAs.json",
+        "topic": "Various Lights, switches, and fuses",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+        "quote": "the fuse acts as the weakest point in the circuit so when the current is too strong the fused element inside heats up and breaks",
+        "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+      }
+    },
+    {
+      "passage_id": "fuse-open-circuit",
+      "text": "جب fuse element ٹوٹتا ہے تو circuit منقطع ہو جاتا ہے۔ اس کے بعد اس circuit میں بجلی کا بہاؤ جاری نہیں رہتا۔",
+      "cue": "cutaway میں fuse element دیکھیں اور یاد کریں کہ اس کے ٹوٹنے پر circuit رک جاتا ہے۔",
+      "view": "cutaway",
+      "part": "element",
+      "source": {
+        "file": "education_data/BloomQAs/Course1QAs.json",
+        "topic": "Various Lights, switches, and fuses",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+        "quote": "that circuit has essentially been switched off",
+        "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+      }
+    },
+    {
+      "passage_id": "fuse-current-capacity",
+      "text": "ہر fuse ایک جیسی مقدار کا current handle نہیں کرتا۔ مختلف fuses مختلف مقدار کے current کے لیے ہوتے ہیں۔",
+      "cue": "فیوز کا بیرونی منظر دیکھیں؛ مختلف fuses کی current capacity ایک جیسی نہیں ہوتی۔",
+      "view": "exterior",
+      "part": "body",
+      "source": {
+        "file": "education_data/BloomQAs/Course1QAs.json",
+        "topic": "Various Lights, switches, and fuses",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+        "quote": "different fuses will be able to handle different amounts of current",
+        "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+      }
+    },
+    {
+      "passage_id": "fuse-relay-contrast",
+      "text": "فیوز اور relay کے کام الگ ہیں۔ فیوز زیادہ current پر circuit کھول کر حفاظت کرتا ہے؛ relay کم current کے ذریعے زیادہ current کو control کرتا ہے۔",
+      "cue": "فیوز کا مکمل منظر دیکھیں اور relay سے اس کے مختلف کام کو زبانی طور پر دہرائیں۔",
+      "view": "exterior",
+      "part": "body",
+      "source": {
+        "file": "education_data/BloomQAs/Course1QAs.json",
+        "topic": "Various Lights, switches, and fuses",
+        "row": 0,
+        "url": "https://www.youtube.com/watch?v=uG3Ctur72Ts",
+        "quote": "summed up in a single sentence a relay allows a small current to control a big current",
+        "transcript_sha256": "86d4caca102e9490373eb0e40a610bbf2fb4a806f3d30a6c3d78915a950ad6b1"
+      }
+    }
+  ]
+}

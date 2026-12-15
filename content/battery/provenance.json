@@ -1,0 +1,77 @@
+{
+  "lesson_id": "battery-construction",
+  "review_status": "draft",
+  "source": {
+    "file": "education_data/BloomQAs/Course2QAs.json",
+    "topic": "Purpose ,Construction and types of battery",
+    "row": 0,
+    "url": "https://www.youtube.com/watch?v=VnPRX5zQWLw",
+    "source_file_sha256": "69cde1a279dda6cf6c87ddecbf97a326fca737ea12458f10e3bf353a784dbb6a",
+    "transcript_sha256": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4"
+  },
+  "cleaned_corpus": {
+    "file": ".cache/retrieval/cleaned-v4/passages.jsonl",
+    "sha256": "c2bc06a8871fbf265a464989a63635623db331dc35e653b05b5b6eedf8698bdf",
+    "parent_passage_id": "f5f2249c7dd681a1e7201cdf31ef6a7647b1ff8fc7a69d69b004f29b41d00fc4",
+    "passage_ids": {
+      "battery-case-and-lid": "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d",
+      "battery-terminals": "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d",
+      "battery-six-cells": "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d",
+      "battery-cell-links": "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d",
+      "battery-plate-arrangement": "73d3ac00868ae4a493668a22967c6984038ba2b593731ebd246e785e55f06de5",
+      "battery-plate-straps": "7e7b6226acd89eb39b7f1766c6fb658ea15f73cf764257b661f8a4fb0c605d0d",
+      "battery-separators": "73d3ac00868ae4a493668a22967c6984038ba2b593731ebd246e785e55f06de5"
+    }
+  },
+  "visual_asset": {
+    "asset_id": "battery_lead_acid",
+    "manifest": "asset_gen/out/components/battery_lead_acid/manifest.json",
+    "available_views": [
+      "exterior",
+      "cutaway"
+    ],
+    "available_parts": [
+      "case",
+      "lid",
+      "positive_terminal",
+      "negative_terminal",
+      "cell_partitions",
+      "positive_plates",
+      "negative_plates",
+      "separators",
+      "intercell_connectors"
+    ],
+    "frame_00_visible_parts": {
+      "exterior": [
+        "case",
+        "lid",
+        "negative_terminal",
+        "positive_terminal"
+      ],
+      "cutaway": [
+        "case",
+        "cell_partitions",
+        "intercell_connectors",
+        "lid",
+        "negative_plates",
+        "negative_terminal",
+        "positive_plates",
+        "positive_terminal",
+        "separators"
+      ]
+    },
+    "grounding_limit": "The rendering is a representative six-cell battery model. Lesson claims about named components and their construction are grounded in the transcript. The graphic itself does not establish material composition or operating specifications."
+  },
+  "curriculum_mapping_note": "The cleaned transcript passages are mapped in retrieval to Course2 unit-f085bd65ba6273a7722e. This authored lesson uses the Course2 source topic and does not claim a separate curriculum topic or outcome mapping.",
+  "objectives": [
+    "Identify the battery case, lid, and positive and negative terminals.",
+    "Explain the arrangement of six cells and their series links.",
+    "Identify positive and negative plates and explain their plate straps.",
+    "Explain the separator's described role between plates."
+  ],
+  "withheld_details": [
+    "No assembly, servicing, electrolyte handling, or testing instructions are included.",
+    "No voltage or current thresholds, rating claims, or battery-selection advice are included.",
+    "The asset is illustrative; its visual details are not treated as independent factual evidence."
+  ]
+}

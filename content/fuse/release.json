@@ -1,0 +1,17 @@
+{
+  "publication_id": "3f040cdf-63ce-4509-80ef-ce2969d83330",
+  "lesson_version": "5946b22db4860620eda002f4465c5b7cecdb3c39a0ada5faec1310fd74e09fe2",
+  "segments": 6,
+  "frames": 48,
+  "media_verified": 96,
+  "playback_segments": 6,
+  "database_cursor_revision": 6,
+  "verification": "HTTP media and WebSocket protocol; no human listening claim",
+  "date": "2026-12-14",
+  "review_status": "draft",
+  "assessment_content": {
+    "mcqs": 3,
+    "viva_prompts": 2
+  },
+  "narration_review": "Automated transcription compared with all six authored segments; no native-speaker listening review claimed."
+}

@@ -1,0 +1,19 @@
+{
+  "asset_id": "fuse_blade_std",
+  "status": "passed_for_illustrative_component_review",
+  "reference_inspected": "Littelfuse 2022 ATOF datasheet pages 1 and 2",
+  "frames_visually_inspected": 48,
+  "browser_overlay_frames_verified": 48,
+  "checks": [
+    "Exterior and cutaway preserve the same camera and external terminals",
+    "Blade chamfers and continuous fusible link inspected",
+    "All rotation frames inspected for clipping and geometry defects",
+    "Browser highlighted link follows visible geometry",
+    "Urdu part labels readable; hidden parts disabled"
+  ],
+  "limitations": [
+    "Illustrative unrated internal link and opaque housing; not a manufacturer-exact rating variant",
+    "No human trade or lesson publication review",
+    "New SVG paths require path-capable consumers"
+  ]
+}

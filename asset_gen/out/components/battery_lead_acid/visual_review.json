@@ -1,0 +1,21 @@
+{
+  "asset_id": "battery_lead_acid",
+  "status": "passed_for_illustrative_component_review",
+  "reference_inspected": [
+    "https://www.yuasa.com/uk/info-hub/how-a-lead-acid-vehicle-battery-is-constructed",
+    "https://www.yuasa.com/uk/info-hub/conventional-automotive-battery-construction"
+  ],
+  "frames_visually_inspected": 24,
+  "browser_overlay_frames_verified": 24,
+  "checks": [
+    "Exterior and cutaway contact sheets inspected for clipping and geometry defects",
+    "Six cell packs, partitions, plate layers, straps and terminals visible in cutaway",
+    "Exterior and cutaway retain the same camera and terminal positions",
+    "Browser preview shows readable bilingual labels and registered separator highlighting"
+  ],
+  "limitations": [
+    "Illustrative geometry and plate count; not a manufacturer-exact product",
+    "Electrolyte omitted and first plate pack sectioned to expose layers",
+    "No human trade review or native-speaker listening review"
+  ]
+}

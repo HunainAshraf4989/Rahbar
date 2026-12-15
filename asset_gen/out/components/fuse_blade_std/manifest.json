@@ -1,0 +1,1226 @@
+{
+  "title_en": "Standard blade fuse",
+  "title_ur": "بلیڈ فیوز",
+  "variant": "ATOF outline, illustrative unrated cutaway",
+  "curriculum_node": "AE/devices/fuse",
+  "camera_target": [
+    0,
+    9.4,
+    0
+  ],
+  "distance": 55,
+  "elevation": 16,
+  "hero_azimuth": 22,
+  "parts": {
+    "body": [
+      "Housing",
+      "خول"
+    ],
+    "blade_L": [
+      "Left blade",
+      "بایاں بلیڈ"
+    ],
+    "blade_R": [
+      "Right blade",
+      "دایاں بلیڈ"
+    ],
+    "element": [
+      "Fusible link",
+      "پگھلنے والا رابطہ"
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2137129.0.pdf",
+      "publisher": "Littelfuse",
+      "document": "ATOF Blade Fuses, revised 2022-08-18",
+      "pages": [
+        1,
+        2
+      ],
+      "basis": "External outline dimensions and photographed component form",
+      "local_reference": ".cache/visual-references/atof.pdf"
+    }
+  ],
+  "limitations": [
+    "Inner link profile is illustrative; not an exact manufactured amperage variant.",
+    "Opaque housing is used to distinguish exterior from sectioned view; no colour/rating lesson is implied.",
+    "Not a wiring, replacement, rating-selection or safety procedure."
+  ],
+  "asset_id": "fuse_blade_std",
+  "width": 640,
+  "height": 512,
+  "status": "Draft: rendered and mechanically validated; visual/trade review tracked separately",
+  "reviewed_by": null,
+  "image_model_used": false,
+  "method": "Analytic ray tracing; lossless SVG pixel runs from same render ID buffer",
+  "overlay_format": "SVG path; consumer must support paths, not only legacy polygons",
+  "views": {
+    "exterior": [
+      {
+        "index": 0,
+        "azimuth_deg": 22.0,
+        "png": "exterior_00.png",
+        "svg": "exterior_00.svg",
+        "id_buffer": "exterior_00.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "1ce2be43e1a1e521701f79d23343506b5cf8448cd434f7e9a731b02e4bd51adb",
+          "svg": "48ab5096e2fa0bb230be53a470405ee069fdd50342b7239ed2ecf83f7996e51e",
+          "id_buffer": "3b5430f7ffb45e762b3861d1505d66f603424bfe165cfc58b7cccf9e7f4735eb"
+        }
+      },
+      {
+        "index": 1,
+        "azimuth_deg": 37.0,
+        "png": "exterior_01.png",
+        "svg": "exterior_01.svg",
+        "id_buffer": "exterior_01.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "8a661ec22d7b8d6393a16bb639cf5c925b91edfc6856bcd7b37201f7e19856ce",
+          "svg": "b483a99df0c93b29188840a6e5623bb90289507c7a91c7701a8954b24f521dc7",
+          "id_buffer": "97604309482f77f927e9c801210b7ffb443fd57d1d4745b9f1ec081c4c6d6ca2"
+        }
+      },
+      {
+        "index": 2,
+        "azimuth_deg": 52.0,
+        "png": "exterior_02.png",
+        "svg": "exterior_02.svg",
+        "id_buffer": "exterior_02.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "08260b8b9d4a57735b7a8bd2399862d4403deb937ad6c98fc11534043e0a5857",
+          "svg": "e911cca342b5e8429921397269c9cf0ab045ef3baceaf477d1dbf13cb2decff7",
+          "id_buffer": "90d5a3beff638b739933beed42e02c5b2cffb3f90525096d6a6e8b1ddd3ff697"
+        }
+      },
+      {
+        "index": 3,
+        "azimuth_deg": 67.0,
+        "png": "exterior_03.png",
+        "svg": "exterior_03.svg",
+        "id_buffer": "exterior_03.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "449f2f4a517e5719e63ed5c6cfeed1d122c31f222d81e0ccd6902f2707fbccfd",
+          "svg": "6f19f537f5f66fc867acbc21f58280f8bad9216b436c68c9caeae34193ed6c7c",
+          "id_buffer": "42ff13f39ef4a771f147cd0ed2354bd3eab001c67c61d9823e30f338d5f14d3c"
+        }
+      },
+      {
+        "index": 4,
+        "azimuth_deg": 82.0,
+        "png": "exterior_04.png",
+        "svg": "exterior_04.svg",
+        "id_buffer": "exterior_04.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "789a8c6fbf656e94645f5d54ff1645bd647dcb526d8c47273f96b21c8b9f4f32",
+          "svg": "88a9ed3a1251ae4ace2c9bc2ae6493d586c66408d8dfa606aef8d132a8e6d9b6",
+          "id_buffer": "dd45ef1437db957b662cb88d6aa736271b16b84d6fffbc118fd6b9643006e127"
+        }
+      },
+      {
+        "index": 5,
+        "azimuth_deg": 97.0,
+        "png": "exterior_05.png",
+        "svg": "exterior_05.svg",
+        "id_buffer": "exterior_05.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "2f8fcc1abd0f5aa33defe83cd44ce3d3605b93c7ae85865cb316658d46808700",
+          "svg": "69e2d263b9999d2d7ff5a33c34e45ca069c5872c8045db8a862296c9a48765f7",
+          "id_buffer": "6b2726eb5254f1a25ca03a6b6ba8f2b12e30906715e4f6377e015a5db8cea4cb"
+        }
+      },
+      {
+        "index": 6,
+        "azimuth_deg": 112.0,
+        "png": "exterior_06.png",
+        "svg": "exterior_06.svg",
+        "id_buffer": "exterior_06.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "f0383e744a1f82537eeb11a5911632aec3319bd3451c3099f6d5ea6ee7a63a27",
+          "svg": "f7b7afa88f027c4ae9898af6f961a001b9e028af21f2eb196b7ba5f1df3af165",
+          "id_buffer": "8fd771ad88065a93cdc91be228ba2125a62e82fd5e418d1ac93a25012cde502c"
+        }
+      },
+      {
+        "index": 7,
+        "azimuth_deg": 127.0,
+        "png": "exterior_07.png",
+        "svg": "exterior_07.svg",
+        "id_buffer": "exterior_07.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "3c3688209ebf225face56e4450f3df91b8b7d759e54470c5c083a6ef0285bb9e",
+          "svg": "27a89d8f660ceb0716558de4a8a01ffebdadac5cf90c56de1569d07f19885296",
+          "id_buffer": "d5dca1620fb92905ef8da3b55cd98750f37dc4cd2f33ab1c34ade61d767df987"
+        }
+      },
+      {
+        "index": 8,
+        "azimuth_deg": 142.0,
+        "png": "exterior_08.png",
+        "svg": "exterior_08.svg",
+        "id_buffer": "exterior_08.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "d740da6e7a0d933943aacdf6faeb0fba7e5b754e9bb08a12c4129682caf0b2ee",
+          "svg": "ba79325b0fa2e24317f9388db6faa4e3bd874fa3e5fa3de80b693a4febd6a2a4",
+          "id_buffer": "58d8da6bb25f68345f323fe62ea3e71434365ee39cbe56522f06267a8bdf04f2"
+        }
+      },
+      {
+        "index": 9,
+        "azimuth_deg": 157.0,
+        "png": "exterior_09.png",
+        "svg": "exterior_09.svg",
+        "id_buffer": "exterior_09.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "e4017e55e9c27ac34b9b98686f8159204e3b06b7d22de7adde0e1419ee9d0542",
+          "svg": "f51d0a33c609585451c7ce08352ca69849d48e5b985cf81166ac2b61709ca906",
+          "id_buffer": "bb8296e6573346d2a173c6c8dcf0bb01b7780dee68fffb914436e0cad70b9d35"
+        }
+      },
+      {
+        "index": 10,
+        "azimuth_deg": 172.0,
+        "png": "exterior_10.png",
+        "svg": "exterior_10.svg",
+        "id_buffer": "exterior_10.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "f99438834051f6469333a1d15bc7ad04e246dde9bb688d690790853c68c74d64",
+          "svg": "71867b1e77eda791573cff4ce4d4e5340f9ed21e171af534a9f3441267f68a99",
+          "id_buffer": "db29e5c31c8d110186f2d4473f516104320dca0ae7bc9c685017f10dc5334230"
+        }
+      },
+      {
+        "index": 11,
+        "azimuth_deg": 187.0,
+        "png": "exterior_11.png",
+        "svg": "exterior_11.svg",
+        "id_buffer": "exterior_11.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "3c8b423c102f568313568f53b1d18b8e8ee1df863fc640cacfcd81e09d93dc23",
+          "svg": "bc88f1837c07f9ce7dc0fd84be74805543111e0addfba2f15e68445c1d84625c",
+          "id_buffer": "795b52daba7e5fde67cfb668357bf1f72707fd1ca454fdca94ea0c23b4cdf5fe"
+        }
+      },
+      {
+        "index": 12,
+        "azimuth_deg": 202.0,
+        "png": "exterior_12.png",
+        "svg": "exterior_12.svg",
+        "id_buffer": "exterior_12.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "dacdc474cdfdf952cf5494e96e06a397676581f249ad4ea21bf94968d5774aa1",
+          "svg": "3d0bd94c99c6d8113c20330fb053934c2257f957c6f316ad1d823cb3f71c698d",
+          "id_buffer": "cbf59e3140b66429f3339a8518d816e1872c83a46a5ac66ac09a2ad15be60cb2"
+        }
+      },
+      {
+        "index": 13,
+        "azimuth_deg": 217.0,
+        "png": "exterior_13.png",
+        "svg": "exterior_13.svg",
+        "id_buffer": "exterior_13.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "49c4637c14b6d3c72dbed64c654e187795a5b583b1371003749bb6319d19c7fa",
+          "svg": "dd10bc6e74fbacef04862bb5e553071413371a686f4bc27654531a08277d13e2",
+          "id_buffer": "5041cf466fe1cb590ed30cae925e536de79fb9c6df3276e0ceaa0a291f461e52"
+        }
+      },
+      {
+        "index": 14,
+        "azimuth_deg": 232.0,
+        "png": "exterior_14.png",
+        "svg": "exterior_14.svg",
+        "id_buffer": "exterior_14.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "60156ef22017fcda96c5b7f5f49df7103aaece5678be1750efe650f14b2b17a5",
+          "svg": "4558f2a5700050d16cfdd235e69a084a6928c1f866d29bc3087b9fbc8d8d634d",
+          "id_buffer": "688345bace51690178026f986875f7e99fa3627f48c6e02a48d5fd1aeb67ad76"
+        }
+      },
+      {
+        "index": 15,
+        "azimuth_deg": 247.0,
+        "png": "exterior_15.png",
+        "svg": "exterior_15.svg",
+        "id_buffer": "exterior_15.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "d669f7a80fe035cf798ef9e9a1d5e8b75d3cca4a121bd435c0bfcffa8c963c9a",
+          "svg": "0ca1314a5957a9e9c323982e829fede064850606d858f274a0927db70314b678",
+          "id_buffer": "b318dfbeb78ab0550cb95abf4fea160deb9d84cbd180b13fda8fced3f6a58b07"
+        }
+      },
+      {
+        "index": 16,
+        "azimuth_deg": 262.0,
+        "png": "exterior_16.png",
+        "svg": "exterior_16.svg",
+        "id_buffer": "exterior_16.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "c56fed4433431699cd148f654c0483b8e98e19a4572f1d40b440338df780dfbb",
+          "svg": "db7cc8413e995ad7b6bc90443eb3c59ca0d5c5ea41a989f64c243d8928fceedb",
+          "id_buffer": "26679a46dedd1064944c94970788a7a6062080ce135a6bd0443aa16b84978b45"
+        }
+      },
+      {
+        "index": 17,
+        "azimuth_deg": 277.0,
+        "png": "exterior_17.png",
+        "svg": "exterior_17.svg",
+        "id_buffer": "exterior_17.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "60f3b55005a90a7ff6afc4aea3259ffc756f89440c91b67c935ece2c17731f68",
+          "svg": "8a626a1552319dbb8fd6809190ce03b52be50260f6cca4438e452a236ac41efe",
+          "id_buffer": "5a2c4b86a4611223337527b606a3f94e44f9481938cfbe5d4ea8450ac398dba1"
+        }
+      },
+      {
+        "index": 18,
+        "azimuth_deg": 292.0,
+        "png": "exterior_18.png",
+        "svg": "exterior_18.svg",
+        "id_buffer": "exterior_18.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "53fb151506bd7a6d6f1b1039b80d4722fb9ad98f82b1c0fdb8c87014b171c40f",
+          "svg": "db1ed17331004b68876d8ec14d4cf618add26981841c552078dcd1d5a8fd8a71",
+          "id_buffer": "86d3227080f6a5294cc4671844f09aeb051ba2e94243bfcc01d3893cb1e0c05a"
+        }
+      },
+      {
+        "index": 19,
+        "azimuth_deg": 307.0,
+        "png": "exterior_19.png",
+        "svg": "exterior_19.svg",
+        "id_buffer": "exterior_19.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "1e9d3a1930269423588200f97d4b9c82c8b1eacbde177d6d71926ef48c78a139",
+          "svg": "a96ca2792901bbf20d6a5ffa474631d8abf60e5e801e6e368da34f9baef3ad21",
+          "id_buffer": "a68c7abbd7b1b43515b6e22a4ec6791b756c977666999cb3b33c58a3c582cc7b"
+        }
+      },
+      {
+        "index": 20,
+        "azimuth_deg": 322.0,
+        "png": "exterior_20.png",
+        "svg": "exterior_20.svg",
+        "id_buffer": "exterior_20.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "8a28ebe817cfbcad38aaba17909d4eff94b67f11dcd38321b18ba3a02fe43ace",
+          "svg": "27be1d92ac30a07ebd0a776bea2a3089b2936f365f798e78e17142bf9aa6bd8a",
+          "id_buffer": "36c4253bedbde134fb7ea1260c646e8cae4d1d917ec2c2037129bffcfabbc0c7"
+        }
+      },
+      {
+        "index": 21,
+        "azimuth_deg": 337.0,
+        "png": "exterior_21.png",
+        "svg": "exterior_21.svg",
+        "id_buffer": "exterior_21.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "974c443fa1fdb420c8486f3da97835214246bfd3c0c0793bf7804e81ad7e3b3d",
+          "svg": "af3d683bb44285749320b6920ec10928590d2646d4232de3c292ed5390c79840",
+          "id_buffer": "e8daa1ea1bd9ca562171d1ae7c445d918cf39d2a3e39fe1fbfb4e0c4b42cae8e"
+        }
+      },
+      {
+        "index": 22,
+        "azimuth_deg": 352.0,
+        "png": "exterior_22.png",
+        "svg": "exterior_22.svg",
+        "id_buffer": "exterior_22.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "2f5a3c57b3f2f455fffad6c84916832bc0ffd467a0831a628f90386f832a6673",
+          "svg": "d94a18c1fa450def0ca288eb71e67bb185d8e8df569682971570d92dd9cfa620",
+          "id_buffer": "024e7d227494ddf287581c9797f0f3ba8789a39feb626fcf066a68a3d0be2f53"
+        }
+      },
+      {
+        "index": 23,
+        "azimuth_deg": 7.0,
+        "png": "exterior_23.png",
+        "svg": "exterior_23.svg",
+        "id_buffer": "exterior_23.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "8561e020f740e03c64efb2148b8cab9848b884a449be304434a83de1b6a9edc2",
+          "svg": "fccfdda6931d72bc2bea9e834396a71777d655140bd701efd1f70555414e922e",
+          "id_buffer": "08f3914e98136d21d36c956dea68dff7bc9d8bd8daea16080b37e474fe2d4d5d"
+        }
+      }
+    ],
+    "cutaway": [
+      {
+        "index": 0,
+        "azimuth_deg": 22.0,
+        "png": "cutaway_00.png",
+        "svg": "cutaway_00.svg",
+        "id_buffer": "cutaway_00.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "783ffc228a510b17d2f8758f35227a6c3803d1860e6c332eb0f7b87585c5f5a1",
+          "svg": "cd59c025117869da7f33481b9146f5972ca771860cb3f198c6f409d9da973e73",
+          "id_buffer": "96c2d9dd6a6ea2c30db8c70ec930b7759a395ca4e2ee2fde0f5409d316ad1229"
+        }
+      },
+      {
+        "index": 1,
+        "azimuth_deg": 37.0,
+        "png": "cutaway_01.png",
+        "svg": "cutaway_01.svg",
+        "id_buffer": "cutaway_01.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "c7b06fdc10ce90f47c0d3fdb91eeee306e3eae96413320a0e104e2f55452827e",
+          "svg": "b7f9e3d92d1989061b625e3bd9d1e7ea7463aae4005e567b1fa89d83368f475f",
+          "id_buffer": "bbd5c508e7026ae9fd029edd78e0fa5808e8cfb4fdd72c280b134cacb1867d69"
+        }
+      },
+      {
+        "index": 2,
+        "azimuth_deg": 52.0,
+        "png": "cutaway_02.png",
+        "svg": "cutaway_02.svg",
+        "id_buffer": "cutaway_02.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "076c31e11934bda8582363510c599866c7c5c44bcc44920387f8d7464f774eba",
+          "svg": "cf21486407aaf746fea53117af31054921ea216fe29013fd8e7c13da756ac3df",
+          "id_buffer": "79cb9cc7a7366f8c7e08e1ded0c9a22ed0514575f9f28682d2ddfbae79f703f8"
+        }
+      },
+      {
+        "index": 3,
+        "azimuth_deg": 67.0,
+        "png": "cutaway_03.png",
+        "svg": "cutaway_03.svg",
+        "id_buffer": "cutaway_03.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "5930dae0d6c984b3ceee586db4c37e3f7bcb5951ef0200568e529789542814cd",
+          "svg": "27e5136b7017d07149c51acbcf90913b6987590ba7f69a53a8fbde42d1379dc8",
+          "id_buffer": "a3ddc1194d7262c022e288a488197d454c7a7cb90fa8962b64072d1f1bf625c1"
+        }
+      },
+      {
+        "index": 4,
+        "azimuth_deg": 82.0,
+        "png": "cutaway_04.png",
+        "svg": "cutaway_04.svg",
+        "id_buffer": "cutaway_04.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "063c74eb76cddbc1e95a5bc20777cc52629cb95d70e4ee723f06451bc5a6c778",
+          "svg": "40f9ebdd4b3087fda3fc5caf7a29020a742ec948fc31d02095e46e76e755e40b",
+          "id_buffer": "27eae3e0d3320a070b61cc41eaac7188599ed40d856a0e13411cf824e17eb675"
+        }
+      },
+      {
+        "index": 5,
+        "azimuth_deg": 97.0,
+        "png": "cutaway_05.png",
+        "svg": "cutaway_05.svg",
+        "id_buffer": "cutaway_05.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "24a45129559c6ccad829ca2fba29c0d0aba8fe08c24a9b1946d837974775cc4b",
+          "svg": "a01ffde7b8d63472ff3f0204cd4b5d8edb7acd38a4a7a239d827fc2fd78dbe06",
+          "id_buffer": "5ddf0f9e3534d8214cd0470436fdacf2f39de7a69e57eccb58de2b2eebc93a1a"
+        }
+      },
+      {
+        "index": 6,
+        "azimuth_deg": 112.0,
+        "png": "cutaway_06.png",
+        "svg": "cutaway_06.svg",
+        "id_buffer": "cutaway_06.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "aac41ea10504bc5c8820a15de61270e9f2c2be4503acd5802eff5cd7cf5e7c12",
+          "svg": "5a247ebd1bc30260b1435d8dc5851fa94bea1f58516d7f8f932dc964882e40e0",
+          "id_buffer": "b8acfc634527ae0ed8e871f70d018e318f014b848d9af33b8ffe2a6b5ef44df9"
+        }
+      },
+      {
+        "index": 7,
+        "azimuth_deg": 127.0,
+        "png": "cutaway_07.png",
+        "svg": "cutaway_07.svg",
+        "id_buffer": "cutaway_07.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "965b2edc2df222ee98ecb3b7779eae079c677d592739bc6b46f0be676609e897",
+          "svg": "894f7e79f55b7c8670f1776d92845db35d98f20e5bfba2da4eb409c64bc272d7",
+          "id_buffer": "d5dca1620fb92905ef8da3b55cd98750f37dc4cd2f33ab1c34ade61d767df987"
+        }
+      },
+      {
+        "index": 8,
+        "azimuth_deg": 142.0,
+        "png": "cutaway_08.png",
+        "svg": "cutaway_08.svg",
+        "id_buffer": "cutaway_08.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "347a07434a3bf619dbbe2f441be3db5b96c8f9ae23a2f2ffae4ae5a29da2a870",
+          "svg": "05e3bcd34d965a10e78356b99c056f1a62098e01b64ea2eb4834811ba26c3c17",
+          "id_buffer": "58d8da6bb25f68345f323fe62ea3e71434365ee39cbe56522f06267a8bdf04f2"
+        }
+      },
+      {
+        "index": 9,
+        "azimuth_deg": 157.0,
+        "png": "cutaway_09.png",
+        "svg": "cutaway_09.svg",
+        "id_buffer": "cutaway_09.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "2ab57f91ca3247659180ec4bb7de7779f1dcd9969590ab774520ea3b1c93109c",
+          "svg": "8b9aa0f9c5abda0cea8b08ec7bc824456ec8b830db82a627013cd4873460f904",
+          "id_buffer": "bb8296e6573346d2a173c6c8dcf0bb01b7780dee68fffb914436e0cad70b9d35"
+        }
+      },
+      {
+        "index": 10,
+        "azimuth_deg": 172.0,
+        "png": "cutaway_10.png",
+        "svg": "cutaway_10.svg",
+        "id_buffer": "cutaway_10.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "9ebbb42b37ddb849d5bcdff125726fb5305870374bd46f79809a7ee2846f0404",
+          "svg": "3333f0e951bfbc45b38815d3cd218c784c192cb04936140cd03950c00ad66101",
+          "id_buffer": "db29e5c31c8d110186f2d4473f516104320dca0ae7bc9c685017f10dc5334230"
+        }
+      },
+      {
+        "index": 11,
+        "azimuth_deg": 187.0,
+        "png": "cutaway_11.png",
+        "svg": "cutaway_11.svg",
+        "id_buffer": "cutaway_11.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "3c8b423c102f568313568f53b1d18b8e8ee1df863fc640cacfcd81e09d93dc23",
+          "svg": "361afe98275c920b7c3498f4aa155a8de248a677d0ac7580ab0c3320a12bc7ea",
+          "id_buffer": "795b52daba7e5fde67cfb668357bf1f72707fd1ca454fdca94ea0c23b4cdf5fe"
+        }
+      },
+      {
+        "index": 12,
+        "azimuth_deg": 202.0,
+        "png": "cutaway_12.png",
+        "svg": "cutaway_12.svg",
+        "id_buffer": "cutaway_12.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "dacdc474cdfdf952cf5494e96e06a397676581f249ad4ea21bf94968d5774aa1",
+          "svg": "3f4a09944e8dc30c190fe6db6429416ed3a8f901ae3ae042c3c6c78a1a7077e0",
+          "id_buffer": "cbf59e3140b66429f3339a8518d816e1872c83a46a5ac66ac09a2ad15be60cb2"
+        }
+      },
+      {
+        "index": 13,
+        "azimuth_deg": 217.0,
+        "png": "cutaway_13.png",
+        "svg": "cutaway_13.svg",
+        "id_buffer": "cutaway_13.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "49c4637c14b6d3c72dbed64c654e187795a5b583b1371003749bb6319d19c7fa",
+          "svg": "ff56125f8e20ef6644ebeffb1b1c2aaa9b13f0bab86630d5fcafa08110aa4e04",
+          "id_buffer": "5041cf466fe1cb590ed30cae925e536de79fb9c6df3276e0ceaa0a291f461e52"
+        }
+      },
+      {
+        "index": 14,
+        "azimuth_deg": 232.0,
+        "png": "cutaway_14.png",
+        "svg": "cutaway_14.svg",
+        "id_buffer": "cutaway_14.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "60156ef22017fcda96c5b7f5f49df7103aaece5678be1750efe650f14b2b17a5",
+          "svg": "4f3463a0fe7175b6038316cf31375c453de1a0e7a58405f242fdeacc2b0b0521",
+          "id_buffer": "688345bace51690178026f986875f7e99fa3627f48c6e02a48d5fd1aeb67ad76"
+        }
+      },
+      {
+        "index": 15,
+        "azimuth_deg": 247.0,
+        "png": "cutaway_15.png",
+        "svg": "cutaway_15.svg",
+        "id_buffer": "cutaway_15.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "84664bf2e80f4ac8174fec20c0d02f6518a1aa8586348fdb47842149dccd020a",
+          "svg": "902e0bc8444485ffebc92606d5e401788410587f23014cf73d640eaa87760847",
+          "id_buffer": "f4a4eb048df8a548b51d421bcddd95534f95b016be38a2e839c6553f4bfeec9e"
+        }
+      },
+      {
+        "index": 16,
+        "azimuth_deg": 262.0,
+        "png": "cutaway_16.png",
+        "svg": "cutaway_16.svg",
+        "id_buffer": "cutaway_16.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "eba34cac4c9baef1898fefafb1e40cd515f29ae73c4eac7ae34dbb08fd837f77",
+          "svg": "8fe0a1df7e0e57266859c798527aa75b22349684813c255ba0822f544569c4e0",
+          "id_buffer": "cdcadbf9d71c762cc510c3e67ad848805d5c985b128e659ec35d604a0d145356"
+        }
+      },
+      {
+        "index": 17,
+        "azimuth_deg": 277.0,
+        "png": "cutaway_17.png",
+        "svg": "cutaway_17.svg",
+        "id_buffer": "cutaway_17.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body"
+        ],
+        "sha256": {
+          "png": "8e7c7c4c8fac8e6af06789fcce07df7d97fc95af1f6e06071ba9305c10742917",
+          "svg": "7c87d27eb8213333767ce9d221aeaa82f8930b1cfed7f676d415b74b04583af7",
+          "id_buffer": "0c33976a9b44830ea1f484b249b7087117c159b5bdd0cb89db1d6e721f2c2267"
+        }
+      },
+      {
+        "index": 18,
+        "azimuth_deg": 292.0,
+        "png": "cutaway_18.png",
+        "svg": "cutaway_18.svg",
+        "id_buffer": "cutaway_18.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "47020642232599f761f770a5e702204bb47bfa416b2e4b6d8532ff5140ce83c7",
+          "svg": "78db45be0936b4595e43a7b941a0e201d100aeee1d67b95290e758644f2583dc",
+          "id_buffer": "dfa450e7d8c958d62acafbfc7ae045c684a4e8e01d4ac4ccd84285de739e574f"
+        }
+      },
+      {
+        "index": 19,
+        "azimuth_deg": 307.0,
+        "png": "cutaway_19.png",
+        "svg": "cutaway_19.svg",
+        "id_buffer": "cutaway_19.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "68a17875ff4d554afd3fbf91c1bcfc3dca88f570051f35b14babcb206ff29536",
+          "svg": "2d0fc0121e4e0d488c6eee3674d135b2821c124f2c0d0f3c888464a449068ab7",
+          "id_buffer": "d63c23acfe26d64f478901dec5854303e95f66029906b0631eba415eb1d282a6"
+        }
+      },
+      {
+        "index": 20,
+        "azimuth_deg": 322.0,
+        "png": "cutaway_20.png",
+        "svg": "cutaway_20.svg",
+        "id_buffer": "cutaway_20.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "d070769ea83c2d63c8e7ccd1f452006c025c2eccdd39150f16572d7ccba616a4",
+          "svg": "3b5f8dd920e3a34d6533b0e59a47f4ce7b13edceda157613b4540880665145a4",
+          "id_buffer": "03f2004ec830b9c1214b8eb83fabdcd94f9f78017563f0260bebea5f9001e238"
+        }
+      },
+      {
+        "index": 21,
+        "azimuth_deg": 337.0,
+        "png": "cutaway_21.png",
+        "svg": "cutaway_21.svg",
+        "id_buffer": "cutaway_21.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "1e3f7ef195c4c567aa41f5f4be16fd50c58cab6c2eda9bebb43913515fff4062",
+          "svg": "ab2ced41074bbcdb159c50f64cc79883b9f0958d694bb070583749dccd327c0d",
+          "id_buffer": "7e2c50b7d7d3d6155da4f56d5d39f137bc4e7aa34f031a1adb39ab7acb46cc30"
+        }
+      },
+      {
+        "index": 22,
+        "azimuth_deg": 352.0,
+        "png": "cutaway_22.png",
+        "svg": "cutaway_22.svg",
+        "id_buffer": "cutaway_22.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "7bcfa17c8124aa8ab764929eb9add9307ba57d568349a8b50bcfa228c28bef43",
+          "svg": "f615cd58feb92bb4208d91105e23370267dd8e74f0d657db581a5b46c3a7acac",
+          "id_buffer": "71caa7dd4b86881db04e436b5790d8c15be0c06be57daa6536a5ab8c942013b6"
+        }
+      },
+      {
+        "index": 23,
+        "azimuth_deg": 7.0,
+        "png": "cutaway_23.png",
+        "svg": "cutaway_23.svg",
+        "id_buffer": "cutaway_23.ids.png",
+        "id_palette": [
+          "background",
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "parts": [
+          "blade_L",
+          "blade_R",
+          "body",
+          "element"
+        ],
+        "sha256": {
+          "png": "b7d569dfefe66e4b3167142ce630c98bcb396c8c64ec8df7c7cd63e972c05327",
+          "svg": "1ed9fd0ccf81491276722f3116a12a21f2b790cd819d6d655d4f0f1eaa594dd3",
+          "id_buffer": "ae7ac62b690bdda127f055a604d10ebe9cd05c6faafc755af2cd9a159f7429a3"
+        }
+      }
+    ]
+  }
+}

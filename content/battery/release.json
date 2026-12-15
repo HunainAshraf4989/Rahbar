@@ -1,0 +1,25 @@
+{
+  "publication_id": "b66869ec-5126-4271-a4be-fe4780244a1f",
+  "lesson_version": "1e5d95200f804ddead01187268814a91e5524c4a64611ddf95238c0addb9d11c",
+  "date": "2026-12-14",
+  "review_status": "draft",
+  "segments": 7,
+  "frames": 24,
+  "published_bundle_files": 66,
+  "assessment_content": {
+    "mcqs": 4,
+    "viva_prompts": 2
+  },
+  "verified_checks": [
+    "All 24 overlays registered pixel-for-pixel in Chrome",
+    "Exterior and cutaway contact sheets visually inspected",
+    "Source file hashes, transcript hashes, quotes and URLs match the original corpus",
+    "All seven source quotes match the corrected cleaned-corpus passage references",
+    "All seven narration clips checked through automated transcription",
+    "Publisher uploaded and checksum-verified 66 bundle files; database publication appeared in application catalog"
+  ],
+  "media_verified": 48,
+  "playback_segments": 7,
+  "database_cursor_revision": 7,
+  "verification": "HTTP media and WebSocket protocol; no human listening claim"
+}
