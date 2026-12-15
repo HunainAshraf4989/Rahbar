@@ -29,7 +29,7 @@ from rahbar.lecture_api import LectureGateway, register_lecture_routes
 from rahbar.lesson_access import LessonAccess
 from rahbar.retrieval.gemini import GeminiRouter
 from rahbar.supabase import PostgresSessionStore, StorageError, prepare_cloud_lesson
-from rahbar.website_tutor import course_directory, course_tutor, lesson_teaching, shared_index
+from rahbar.website_tutor import course_enabled, course_tutor, lesson_teaching, shared_index
 
 logger = logging.getLogger("rahbar.turns")
 
@@ -61,14 +61,12 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
                 if not all((cloud.database_url, cloud.url, cloud.secret_key)):
                     raise StorageError("Incomplete Supabase configuration")
                 store = await asyncio.to_thread(PostgresSessionStore, cloud)
-                directory_index = course_directory(root) if pipeline is None else None
-                if directory_index is not None:
+                if pipeline is None and course_enabled(root):
                     app.state.storage_backend = "supabase"
                     app.state.answer_mode = "course"
                     settings = load_settings(root / ".env")
                     retrieval = load_retrieval_settings(root)
-                    async with httpx.AsyncClient(follow_redirects=False) as client, shared_index(
-                            root, directory_index) as index:
+                    async with httpx.AsyncClient(follow_redirects=False) as client, shared_index(root) as index:
                         router = GeminiRouter(client, retrieval.gemini_api_key, list(retrieval.models))
 
                         def build(context: TeachingContext, topics: set[str], fingerprint: str) -> Pipeline:
@@ -102,12 +100,11 @@ def create_app(pipeline: Pipeline | None = None, *, project_root: Path | None = 
                 return
             settings = load_settings(root / ".env")
             async with httpx.AsyncClient(follow_redirects=False) as client:
-                index_directory = course_directory(root)
-                if index_directory is not None:
+                if course_enabled(root):
                     from rahbar.contracts.models import PreparedLesson
                     lesson = PreparedLesson.model_validate_json(
                         (content_directory / "lesson.json").read_text(encoding="utf-8"))
-                    async with course_tutor(root, content_root, index_directory, settings, client, lesson) as composed:
+                    async with course_tutor(root, content_root, settings, client, lesson) as composed:
                         app.state.pipeline, app.state.teaching = composed
                         app.state.answer_mode = "course"
                         try:

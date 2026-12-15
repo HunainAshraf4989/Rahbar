@@ -57,8 +57,11 @@ def build_course_pipeline(settings: Settings, client: httpx.AsyncClient, *,
     """
     from rahbar.engine.course_pipeline import CoursePipeline
     from rahbar.retrieval.cache_lifecycle import LessonCacheLifecycle, source_units
+    from rahbar.retrieval.native_index import NativeIndex
 
-    cache = LessonCacheLifecycle(index, source_units(index.records, source_topics, source_hash),
+    units = (index.lesson_units(source_topics, source_hash) if isinstance(index, NativeIndex)
+             else source_units(index.records, source_topics, source_hash))
+    cache = LessonCacheLifecycle(index, units,
         lesson_id=teaching.lesson_id, content_version=teaching.content_version,
         log_path=log_directory / 'retrieval.jsonl')
     answers = build_course_answers(router, index, log_directory)

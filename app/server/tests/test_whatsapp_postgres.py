@@ -472,7 +472,6 @@ def test_deployment_runs_course_website_and_whatsapp(learner, tmp_path, monkeypa
         "RAHBAR_ELEVENLABS_API_KEY": "fixture",
         "RAHBAR_GEMINI_API_KEY": "fixture",
         "RAHBAR_TUTOR_MODE": "course",
-        "RAHBAR_COURSE_INDEX_DIRECTORY": "index",
         "RAHBAR_WHATSAPP_PHONE_NUMBER_ID": "12345678",
         "RAHBAR_WHATSAPP_BUSINESS_ACCOUNT_ID": "87654321",
         "RAHBAR_WHATSAPP_ACCESS_TOKEN": "fixture",
@@ -482,7 +481,7 @@ def test_deployment_runs_course_website_and_whatsapp(learner, tmp_path, monkeypa
         monkeypatch.setenv(key, value)
 
     @asynccontextmanager
-    async def index(root, directory):
+    async def index(root):
         yield SimpleNamespace(collection="offline", search=lambda q, k: [])
 
     sent = []

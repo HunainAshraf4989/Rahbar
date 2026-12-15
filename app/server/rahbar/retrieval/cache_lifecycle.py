@@ -7,11 +7,14 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from rahbar.engine.tracing import PipelineLog
-from rahbar.retrieval.lesson_cache import LessonEvidenceCache
 from rahbar.retrieval.mapping import mapping_key
+from rahbar.retrieval.native_index import NativeIndex, NativeLessonScope
+
+if TYPE_CHECKING:
+    from rahbar.retrieval.lesson_cache import LessonEvidenceCache
 
 
 def source_units(records: list[dict[str, Any]], topics: set[str], source_hash: str) -> tuple[str, ...]:
@@ -34,7 +37,7 @@ class LessonCacheLifecycle:
         self.ttl_seconds = ttl_seconds
         self.logger = PipelineLog(log_path).logger
         self.owners: set[str] = set()
-        self.cache: LessonEvidenceCache | None = None
+        self.cache: LessonEvidenceCache | NativeLessonScope | None = None
         self.lock = threading.Lock()
         self.wake = asyncio.Event()
         self.task: asyncio.Task[None] | None = None
@@ -90,7 +93,13 @@ class LessonCacheLifecycle:
                 refresh_at = 0.
             if monotonic() >= refresh_at:
                 generation = self.generation
-                candidate = LessonEvidenceCache(self.index, self.unit_ids, ttl_seconds=self.ttl_seconds)
+                candidate: NativeLessonScope | LessonEvidenceCache
+                if isinstance(self.index, NativeIndex):
+                    candidate = NativeLessonScope(self.index, self.unit_ids, self.ttl_seconds)
+                else:
+                    from rahbar.retrieval.lesson_cache import LessonEvidenceCache
+
+                    candidate = LessonEvidenceCache(self.index, self.unit_ids, ttl_seconds=self.ttl_seconds)
                 self.log('cache.warm_started')
                 try:
                     count = await asyncio.to_thread(candidate.warm)

@@ -69,7 +69,7 @@ def website(prepared, monkeypatch, tmp_path):
                         lambda _: RetrievalSettings("fixture", ("fixture-model",)))
     monkeypatch.setattr(website_tutor, "load_course_index", lambda *_: index)
     monkeypatch.setenv("RAHBAR_TUTOR_MODE", "course")
-    monkeypatch.setenv("RAHBAR_COURSE_INDEX_DIRECTORY", "fixture-index")
+    monkeypatch.delenv("RAHBAR_COURSE_INDEX_DIRECTORY", raising=False)
     original_build = website_tutor.build_course_pipeline
 
     def build(*args, **kwargs):
@@ -220,21 +220,13 @@ def test_volatile_history_is_bounded_and_keeps_pending_original():
 def test_course_configuration_never_silently_falls_back(tmp_path, monkeypatch):
     monkeypatch.delenv("RAHBAR_COURSE_INDEX_DIRECTORY", raising=False)
     monkeypatch.setenv("RAHBAR_TUTOR_MODE", "course")
-    with pytest.raises(ValueError, match="requires RAHBAR_COURSE_INDEX_DIRECTORY"):
-        website_tutor.course_directory(tmp_path)
-    monkeypatch.setenv("RAHBAR_COURSE_INDEX_DIRECTORY", "course-index")
-    assert website_tutor.course_directory(tmp_path) == tmp_path / "course-index"
+    assert website_tutor.course_enabled(tmp_path)
+    for name in ("RAHBAR_QDRANT_URL", "QDRANT_URL", "RAHBAR_QDRANT_API_KEY", "QDRANT_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(ValueError, match="requires RAHBAR_QDRANT_URL"):
+        website_tutor.load_course_index(tmp_path)
     monkeypatch.setenv("RAHBAR_TUTOR_MODE", "relay")
-    assert website_tutor.course_directory(tmp_path) is None
-
-
-def test_mismatched_corpus_is_rejected_before_loading_embedding_model(tmp_path):
-    (tmp_path / "index.json").write_text(json.dumps(dict(revision="pinned", model="BAAI/bge-m3")))
-    (tmp_path / "validation.json").write_text(json.dumps(dict(status="passed",
-        embedding_revision="pinned", passages_sha256="old-hash")))
-    (tmp_path / "passages.jsonl").write_text("changed corpus")
-    with pytest.raises(ValueError, match="validation does not match"):
-        website_tutor.load_course_index(tmp_path, tmp_path)
+    assert not website_tutor.course_enabled(tmp_path)
 
 
 def test_new_lesson_sessions_never_inherit_another_sessions_history(website):
