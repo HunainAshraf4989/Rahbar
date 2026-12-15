@@ -25,6 +25,7 @@ from rahbar.account_security import AccountSecurity
 from rahbar.api import create_app
 from rahbar.config import load_supabase_settings
 from rahbar.contracts.http import Account
+from rahbar.practice import register_practice
 from rahbar.registration import RegistrationCredentials
 
 COOKIE = "rahbar_session"
@@ -259,5 +260,6 @@ def create_platform_app(*, project_root: Path | None = None,
                 revoke(db, token)
         response.delete_cookie(COOKIE, path="/", httponly=True, secure=secure, samesite="strict")
 
+    register_practice(router, database, me, require_origin, limit)
     app.include_router(router)
     return app

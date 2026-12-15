@@ -823,6 +823,20 @@ body:has(.lesson-loader[open]) { overflow: hidden; }
   align-items: center;
   gap: 7px;
 }
+.chat-actions { flex-wrap: wrap; }
+.lesson-finish {
+  display:flex; align-items:center; flex:1 0 100%; flex-wrap:wrap; gap:12px;
+  justify-content:space-between; padding:15px; border-radius:13px;
+  background:var(--forest-deep); color:var(--on-forest); font-weight:600;
+}
+.lesson-finish span { display:inline-flex; align-items:center; gap:8px; }
+.lesson-finish span svg { color:var(--cover-title); }
+.lesson-finish .lesson-quiz { min-height:42px; background:var(--amber); color:var(--forest-deep); padding-inline:14px; }
+.lesson-finish .lesson-quiz:hover { background:var(--cover-title); }
+.lesson-finish + .chat-playback { width:100%; justify-content:space-between; flex-wrap:wrap; }
+.lesson-finish + .chat-playback .button { background:none; color:var(--muted); padding-inline:5px; font-size:.82rem; }
+.lesson-finish + .chat-playback .button:hover { color:var(--teal); text-decoration: underline; }
+@media(max-width: 540px) { .lesson-finish .lesson-quiz { width:100%; } }
 .chat-play {
   background: var(--accent-soft);
   color: var(--teal);

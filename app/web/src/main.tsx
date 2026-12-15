@@ -135,6 +135,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
   const thread = useRef<HTMLDivElement>(null);
   const followThread = useRef(true);
   const Back = language === "ur" ? ArrowRight : ArrowLeft;
+  const Forward = language === "ur" ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
     const client = new RelayPlayer(setState, item.id);
@@ -289,13 +290,9 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
               </span>
               {t.chat}
             </h2>
-            {!activity && (
+            {!activity && !isComplete && (
               <span className="player-status" role="status" data-phase={phase}>
-                {isComplete ? (
-                  <CircleCheck size={17} aria-hidden="true" />
-                ) : (
-                  <span className="status-dot" />
-                )}
+                <span className="status-dot" />
                 {state.awaitingClarification && phase === "ready"
                   ? language === "ur" ? "آپ کے جواب کا انتظار ہے" : "Waiting for your reply"
                   : t.status[phase]}
@@ -352,7 +349,7 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
           </div>
 
           <div className="chat-footer">
-            {total > 0 && (
+            {total > 0 && !isComplete && (
               <div className="progress-row">
                 <progress
                   value={completed}
@@ -365,6 +362,14 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
               </div>
             )}
             <div className="chat-actions">
+              {isComplete && !listening && <div className="lesson-finish">
+                <span><CircleCheck size={21} aria-hidden="true"/>
+                  {ur ? "سبق مکمل" : "Lesson complete"}</span>
+                <a className="button lesson-quiz" href={"#quiz/" + item.id}>
+                  {ur ? "کوئز شروع کریں" : "Start quiz"}
+                  <Forward size={17} aria-hidden="true"/>
+                </a>
+              </div>}
               <div className="chat-playback" aria-label={t.voice} role="group">
                 <button
                   className={
@@ -382,18 +387,17 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
                   <PlayIcon size={17} aria-hidden="true" />
                   {controlLabel}
                 </button>
-                <button
+                {!isComplete && <button
                   className="button chat-restart"
                   disabled={!canPlay || listening || processing}
-                  aria-label={isComplete ? t.repeat : t.restart}
-                  title={isComplete ? t.repeat : t.restart}
-                  onClick={() => {
-                    if (isComplete) player.current?.play();
-                    else void player.current?.connect("restart");
-                  }}
+                  aria-label={t.restart}
+                  title={t.restart}
+                  onClick={() => void player.current?.connect("restart")}
                 >
                   <RotateCcw size={17} aria-hidden="true" />
-                </button>
+                </button>}
+                {isComplete && <button className="button repeat-part" disabled={listening}
+                  onClick={() => player.current?.play()}>{t.repeat}</button>}
               </div>
             </div>
             <div
@@ -505,9 +509,9 @@ function App() {
   }, []);
   const isLesson = route === "#lesson" || route.startsWith("#lesson/");
   const platform =
-    route === "#quiz"
+    (route === "#quiz" || route.startsWith("#practice/"))
       ? "quizzes"
-      : route === "#quiz/relay"
+      : route.startsWith("#viva/") ? "viva" : route.startsWith("#quiz/")
         ? "quiz"
         : route === "#dashboard"
           ? "dashboard"
@@ -535,12 +539,12 @@ function App() {
     },
     {
       path: "#quiz",
-      label: ur ? "اسباق کی کوئز" : "Lesson quizzes",
+      label: ur ? "کوئز اور زبانی جائزہ" : "Quiz & viva",
       icon: ClipboardCheck,
     },
   ];
   const selectedRoute =
-    platform === "quiz" ? "#quiz" : platform || profile ? route : "#course";
+    platform === "quizzes" || platform === "quiz" || platform === "viva" ? "#quiz" : platform || profile ? route : "#course";
 
   useEffect(() => {
     if (!protectedPage) {
