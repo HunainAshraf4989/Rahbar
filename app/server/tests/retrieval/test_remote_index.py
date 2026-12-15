@@ -17,17 +17,25 @@ def test_cloud_filter_indexes_are_created_once_and_conflicts_rejected():
     client.get_collection.return_value = SimpleNamespace(payload_schema=schema)
     def create(collection, *, field_name, field_schema, wait):
         assert collection == 'fixture' and wait is True
-        schema[field_name] = SimpleNamespace(data_type=field_schema)
+        if field_name == 'canonical_text':
+            assert field_schema.scoring and field_schema.tokenizer == 'word'
+            schema[field_name] = SimpleNamespace(params=field_schema)
+        else:
+            schema[field_name] = SimpleNamespace(data_type=field_schema)
     client.create_payload_index.side_effect = create
     ensure_filter_indexes(client, 'fixture')
     assert schema['unit_ids'].data_type == models.PayloadSchemaType.KEYWORD
     assert schema['publication_eligible'].data_type == models.PayloadSchemaType.BOOL
     ensure_filter_indexes(client, 'fixture')
-    assert client.create_payload_index.call_count == 2
+    assert client.create_payload_index.call_count == 5
+    assert schema['topics'].data_type == schema['provenance[].source_hash'].data_type == 'keyword'
+    schema['canonical_text'].params.scoring = False
+    with pytest.raises(ValueError, match='requires BM25'):
+        ensure_filter_indexes(client, 'fixture')
     schema['unit_ids'].data_type = models.PayloadSchemaType.INTEGER
     with pytest.raises(ValueError, match='Incompatible payload index'):
         ensure_filter_indexes(client, 'fixture')
-    assert client.create_payload_index.call_count == 2
+    assert client.create_payload_index.call_count == 5
 
 
 class Encoder:

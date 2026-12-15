@@ -18,8 +18,8 @@ Use the ignored repository-root `.env.whatsapp.local`. Never commit credentials.
 | `RAHBAR_WHATSAPP_API_VERSION` | Graph API version supported by the Meta app |
 
 Configure the website's Supabase credentials, Gemini and ElevenLabs keys,
-RAHBAR_TUTOR_MODE=course, RAHBAR_COURSE_INDEX_DIRECTORY, and the matching
-Qdrant collection. Install the course dependencies and WhatsApp extra.
+RAHBAR_TUTOR_MODE=course, RAHBAR_QDRANT_URL and RAHBAR_QDRANT_API_KEY.
+The course collection must have native BM25 scoring and lesson metadata indexes. Install the course dependencies and WhatsApp extra.
 Run the migration once per database with the base schema installed.
 
     pip install '.[whatsapp]' -r tools/retrieval/requirements.txt

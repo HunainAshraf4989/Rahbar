@@ -93,8 +93,14 @@ Different corpus/model versions use different collections. Existing incompatible
 points are rejected, not overwritten. A completion manifest is written only after
 the exact point-count check. `attach_remote.py` independently verifies every remote
 point and writes the local manifest, so losing notebook storage is recoverable.
-Qdrant Cloud strict mode also requires payload indexes for `unit_ids` (keyword)
-and `publication_eligible` (bool). New notebook builds create these automatically.
+Website and WhatsApp course mode require Qdrant 1.20+ with BM25 scoring on
+`canonical_text`, keyword indexes on `unit_ids`, `topics`, and
+`provenance[].source_hash`, and a boolean filter on `publication_eligible`.
+The notebook creates these indexes. The runtime only reads the hosted collection
+pinned in `native_index.py`; local files are for data preparation and baseline
+evaluation. The server encodes questions with BGE-M3. Qdrant ranks 30 dense and
+30 BM25 candidates and fuses them with zero-based RRF k=61. A lesson caches
+up to 128 eligible point IDs, and both searches use the same filter.
 For a collection built with an older bundle, attach with `--ensure-filter-indexes`
 to create missing indexes after verification; existing incompatible index types
 are rejected. This preserves the corpus and its vectors. Local credentials accept
@@ -163,7 +169,7 @@ Hunain owns the Python backend: retrieval, bounded Gemini answering, STT →
 AnswerService → TTS orchestration, automatic lesson caching, cancellation, tracing,
 corpus/index tooling and evaluation. Arfa owns website routes, authentication,
 website persistence, browser playback, pause/resume and frontend event contracts.
-The existing relay-demo website is not yet connected to the course pipeline.
+The website and WhatsApp share the remote index in course mode.
 
 `build_course_pipeline(...)` in `rahbar.bootstrap` composes the speech adapters,
 answer service and cache manager. It maps lesson source topics plus source-file
@@ -178,7 +184,7 @@ question into the Python pipeline. `AnswerService.answer(...)` receives both;
 the website adapter supplies confirmed conversation state and handles playback
 acknowledgements. This does not require persistent lesson history or a DB change.
 
-The cache shares up to 128 source chunks across active owners, refreshes at 80%
+The website cache shares up to 128 source point IDs across active owners, refreshes at 80%
 of its default 30-minute TTL, and discards late results after release. Unmapped,
 empty or expired caches fall back to full-corpus retrieval. The answering LLM can
 request one expanded full-corpus search batch. No extra classifier or answer-checking

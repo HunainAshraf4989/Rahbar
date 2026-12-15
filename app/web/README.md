@@ -48,21 +48,20 @@ backend environment, then configure these values in the ignored repository `.env
 
 ```dotenv
 RAHBAR_TUTOR_MODE=course
-RAHBAR_COURSE_INDEX_DIRECTORY=education_data/retrieval-index
+RAHBAR_QDRANT_URL=https://your-cluster.example
+RAHBAR_QDRANT_API_KEY=your-server-key
 RAHBAR_RAG_MODELS=gemini-3.5-flash-lite
 ```
 
-The directory must contain matching `index.json`, `validation.json` and
-`passages.jsonl`. Its manifest supplies the pinned embedding revision. For a
-hosted index, use the existing `RAHBAR_QDRANT_URL` and `RAHBAR_QDRANT_API_KEY`
-settings. Existing Gemini and ElevenLabs settings supply answering and speech.
+The course server uses Qdrant 1.20+ with BM25 scoring on canonical_text.
+The pinned BGE-M3 encoder still runs on the server. No local passages or
+retrieval manifest are needed. Existing Gemini and ElevenLabs settings supply answering and speech.
 Use a current, project-approved model allowlist; the model above was used for
 local integration testing. Provider cooldown/error reporting and citation failures
 on relay-to-fuse follow-ups remain backend follow-ups.
 No index is built or uploaded at website startup. Course mode fails startup if
 its configuration is incomplete, rather than silently using the relay selector.
-Without an index directory, existing relay mode remains available. Explicit
-`RAHBAR_TUTOR_MODE=relay` also selects it. `/health/live` reports `answer_mode`.
+Use `RAHBAR_TUTOR_MODE=relay` for the local relay demo. `/health/live` reports `answer_mode`.
 
 Lesson provenance comes from the prepared lesson and its retained source file,
 including the exact source topics and source-file hash. Connection owners acquire

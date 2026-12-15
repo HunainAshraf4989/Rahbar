@@ -15,13 +15,22 @@ from rahbar.retrieval.index_identity import collection_name
 
 def ensure_filter_indexes(client: QdrantClient, collection: str) -> None:
     """Cloud strict mode requires indexes for the runtime's payload filters."""
-    schema = client.get_collection(collection).payload_schema
+    schema = client.get_collection(collection).payload_schema or {}
     required = {'unit_ids': models.PayloadSchemaType.KEYWORD,
+                'topics': models.PayloadSchemaType.KEYWORD,
+                'provenance[].source_hash': models.PayloadSchemaType.KEYWORD,
                 'publication_eligible': models.PayloadSchemaType.BOOL}
     for field, kind in required.items():
         existing = schema.get(field)
         if existing is not None and existing.data_type != kind:
             raise ValueError(f'Incompatible payload index: {field}')
+    text = schema.get('canonical_text')
+    if text and (not isinstance(text.params, models.TextIndexParams) or not text.params.scoring):
+        raise ValueError('Incompatible payload index: canonical_text requires BM25 scoring')
+    if not text:
+        client.create_payload_index(collection, field_name='canonical_text', wait=True,
+            field_schema=models.TextIndexParams(type=models.TextIndexType.TEXT,
+                tokenizer=models.TokenizerType.WORD, min_token_len=1, lowercase=True, scoring=True))
     for field, kind in required.items():
         if field not in schema:
             client.create_payload_index(collection, field_name=field, field_schema=kind, wait=True)

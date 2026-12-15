@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from rahbar.config import load_settings, load_supabase_settings
 from rahbar.platform_api import create_platform_app
 from rahbar.providers.elevenlabs import ElevenLabs
-from rahbar.website_tutor import course_directory
+from rahbar.website_tutor import course_enabled
 
 from .audio import AudioCodec
 from .config import load_whatsapp_settings
@@ -27,8 +27,8 @@ def create_whatsapp_app(*, project_root: Path | None = None) -> FastAPI:
     root = (project_root or Path.cwd()).resolve()
     settings = load_whatsapp_settings(root)
     providers = load_settings(root / ".env")
-    if course_directory(root) is None:
-        raise ValueError("WhatsApp requires course mode with a configured course index")
+    if not course_enabled(root):
+        raise ValueError("WhatsApp requires course mode with Qdrant")
     dsn = load_supabase_settings(root).database_url
     if not dsn:
         raise ValueError("WhatsApp requires a PostgreSQL database")
