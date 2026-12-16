@@ -43,18 +43,21 @@ The website uses the same lesson session, microphone input and audio player for
 the Python course pipeline. Python owns transcription, retrieval, answering and
 speech synthesis. The website adds no classification or answer-checking calls.
 
-To enable course mode later, install `tools/retrieval/requirements.txt` in the
+To enable course mode later, install `.[course]` in the
 backend environment, then configure these values in the ignored repository `.env`:
 
 ```dotenv
 RAHBAR_TUTOR_MODE=course
 RAHBAR_QDRANT_URL=https://your-cluster.example
 RAHBAR_QDRANT_API_KEY=your-server-key
+CLOUDFLARE_ACCOUNT_ID=your-account-id
+CLOUDFLARE_API_TOKEN=your-workers-ai-token
 RAHBAR_RAG_MODELS=gemini-3.5-flash-lite
 ```
 
 The course server uses Qdrant 1.20+ with BM25 scoring on canonical_text.
-The pinned BGE-M3 encoder still runs on the server. No local passages or
+BGE-M3 runs on Cloudflare Workers AI. To use the pinned Space instead, set both
+`RAHBAR_EMBEDDING_URL` and `RAHBAR_EMBEDDING_KEY`. No local passages or
 retrieval manifest are needed. Existing Gemini and ElevenLabs settings supply answering and speech.
 Use a current, project-approved model allowlist; the model above was used for
 local integration testing. Provider cooldown/error reporting and citation failures

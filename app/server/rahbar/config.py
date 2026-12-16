@@ -133,3 +133,32 @@ def load_qdrant_settings(root: Path, url_override: str | None = None) -> QdrantS
         if key and parsed.scheme != 'https':
             raise ValueError('Authenticated Qdrant requests require HTTPS')
     return QdrantSettings(url=url, api_key=key)
+
+
+@dataclass(frozen=True)
+class EmbeddingSettings:
+    url: str = field(repr=False)
+    key: str = field(repr=False)
+    cloudflare: bool = False
+
+
+def load_embedding_settings(root: Path) -> EmbeddingSettings:
+    values = {**dotenv_values(root / ".env"), **dotenv_values(root / ".env.local"), **os.environ}
+    url = str(values.get("RAHBAR_EMBEDDING_URL") or "").strip().rstrip("/")
+    key = str(values.get("RAHBAR_EMBEDDING_KEY") or "")
+    if not url and not key:
+        account = str(values.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+        token = str(values.get("CLOUDFLARE_API_TOKEN") or "").strip()
+        if not re.fullmatch(r"[0-9a-f]{32}", account) or not re.fullmatch(r"[!-~]+", token):
+            raise ValueError("Course mode requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN")
+        endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/embeddings"
+        return EmbeddingSettings(endpoint, token, cloudflare=True)
+    parsed = urlsplit(url)
+    local = parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "::1", "localhost"}
+    if ((parsed.scheme != "https" and not local) or not parsed.hostname or parsed.path
+            or parsed.username is not None or parsed.query or parsed.fragment or "\\" in url
+            or parsed.port == 0 or any(c.isspace() for c in url)):
+        raise ValueError("Set RAHBAR_EMBEDDING_URL to the HTTPS origin of the encoder")
+    if len(key) < 32 or not key.isascii() or not key.isprintable() or key != key.strip():
+        raise ValueError("Invalid RAHBAR_EMBEDDING_KEY")
+    return EmbeddingSettings(url, key)

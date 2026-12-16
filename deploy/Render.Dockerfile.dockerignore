@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!app/server/rahbar/**/*.py
+!app/web/package*.json
+!app/web/index.html
+!app/web/tsconfig.json
+!app/web/vite.config.ts
+!app/web/src/**

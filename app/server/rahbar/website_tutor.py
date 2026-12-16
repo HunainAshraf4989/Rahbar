@@ -11,7 +11,12 @@ import httpx
 from dotenv import dotenv_values
 
 from rahbar.bootstrap import build_course_pipeline
-from rahbar.config import Settings, load_qdrant_settings, load_retrieval_settings
+from rahbar.config import (
+    Settings,
+    load_embedding_settings,
+    load_qdrant_settings,
+    load_retrieval_settings,
+)
 from rahbar.contracts.models import PreparedLesson, TeachingContext
 from rahbar.engine.lesson import relay_content
 from rahbar.engine.pipeline import Pipeline
@@ -39,15 +44,13 @@ def load_course_index(root: Path) -> Any:
 
     from qdrant_client import QdrantClient
 
-    from rahbar.retrieval.native_index import REVISION, NativeIndex, validate_collection
+    from rahbar.retrieval.native_index import NativeIndex, validate_collection
+    from rahbar.retrieval.remote_encoder import RemoteEncoder
 
+    encoder = RemoteEncoder(load_embedding_settings(root))
     client = QdrantClient(url=settings.url, api_key=settings.api_key or None, timeout=30)
     try:
         validate_collection(client)
-        from sentence_transformers import SentenceTransformer
-
-        encoder = SentenceTransformer("BAAI/bge-m3", revision=REVISION, device="cpu")
-        encoder.max_seq_length = 1024
         return NativeIndex(client, encoder)
     except BaseException:
         client.close()

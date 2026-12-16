@@ -10,6 +10,7 @@ dependencies = ["pydantic>=2.10,<3", "fastapi==0.138.1", "httpx==0.28.1", "uvico
 
 [project.optional-dependencies]
 whatsapp = ["imageio-ffmpeg==0.8.1"]
+course = ["qdrant-client==1.20.1"]
 test = ["pytest>=8", "ruff>=0.9", "mypy>=1.14"]
 
 [tool.setuptools.packages.find]

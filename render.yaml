@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: rahbar-mvs
+    branch: MVS-deployment
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/Render.Dockerfile
+    healthCheckPath: /health/live
+    envVars:
+      - key: RAHBAR_WEB_ORIGIN
+        sync: false
+      - key: RAHBAR_DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: RAHBAR_QDRANT_URL
+        sync: false
+      - key: RAHBAR_QDRANT_API_KEY
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: RAHBAR_GEMINI_API_KEY
+        sync: false
+      - key: RAHBAR_ELEVENLABS_API_KEY
+        sync: false
+      - key: RAHBAR_WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: RAHBAR_WHATSAPP_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: RAHBAR_WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: RAHBAR_WHATSAPP_APP_SECRET
+        sync: false
+      - key: RAHBAR_WHATSAPP_VERIFY_TOKEN
+        sync: false

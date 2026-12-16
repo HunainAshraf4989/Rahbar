@@ -98,7 +98,7 @@ Website and WhatsApp course mode require Qdrant 1.20+ with BM25 scoring on
 `provenance[].source_hash`, and a boolean filter on `publication_eligible`.
 The notebook creates these indexes. The runtime only reads the hosted collection
 pinned in `native_index.py`; local files are for data preparation and baseline
-evaluation. The server encodes questions with BGE-M3. Qdrant ranks 30 dense and
+evaluation. The server sends each search query to Cloudflare BGE-M3 or the configured Space. Qdrant ranks 30 dense and
 30 BM25 candidates and fuses them with zero-based RRF k=61. A lesson caches
 up to 128 eligible point IDs, and both searches use the same filter.
 For a collection built with an older bundle, attach with `--ensure-filter-indexes`
