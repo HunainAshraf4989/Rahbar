@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, AudioLines, BookOpen, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Search } from "lucide-react";
 import { labels, type Entry } from "./catalog";
 import { copy, type Language } from "./copy";
 import "./library.css";
@@ -57,10 +57,7 @@ export function LessonLibrary({ items, heading, language, notice, detail, render
             <div className="practice-name">
               <small>{course}</small>
               <h2>{title}</h2>
-              {renderOptions ? <a href={href}><BookOpen size={16}/>{ur ? "سبق دہرائیں" : "Review lesson"}</a>
-                : <small className="lesson-count"><AudioLines size={16} aria-hidden="true"/>
-                    {ur ? entry.count + " حصے" : entry.count + (entry.count === 1 ? " segment" : " segments")}
-                  </small>}
+              {renderOptions && <a href={href}><BookOpen size={16}/>{ur ? "سبق دہرائیں" : "Review lesson"}</a>}
             </div>
             {renderOptions ? renderOptions(entry) : <div className="lesson-open">
               {description && <p>{description}</p>}

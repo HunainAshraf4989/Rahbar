@@ -38,14 +38,13 @@
 .practice-loading div { min-height:135px; background:linear-gradient(110deg,var(--surface),var(--paper),var(--surface)); }
 .practice-row { container-type:inline-size; display:flex; flex-direction:column; min-width:0; }
 .practice-row h2 { overflow-wrap:anywhere; }
-.practice-name small.lesson-count { display:flex; align-items:center; gap:6px; grid-area:1/2; }
 .lesson-open { margin:0 var(--gutter) var(--gutter); flex:1; display:flex; flex-direction:column; align-items:start; gap:18px; }
 .lesson-open p { margin:0; font-size:.95rem; }
 .lesson-open .button { margin-top:auto; }
 [dir=rtl] .practice-name h2 { line-height:1.55; }
 @container(max-width:355px) {
   .practice-name { grid-template-columns:1fr; }
-  .practice-name a,.practice-name small.lesson-count { grid-area:auto; }
+  .practice-name a { grid-area:auto; }
 }
 .practice-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:24px; flex-wrap:wrap; }
 @media(max-width:740px) {
