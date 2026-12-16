@@ -27,23 +27,3 @@ QUIZ = [
          key=1, why=["The pores let ions pass while the plates stay apart.",
                      "باریک سوراخوں سے آئن گزر سکتے ہیں جبکہ پلیٹیں الگ رہتی ہیں۔"]),
 ]
-
-VIVA = [
-    dict(prompt=["How is the case divided, and how many cells does it contain?",
-                 "بیٹری کا خول کیسے تقسیم کیا گیا ہے اور اس میں کتنے سیل ہیں؟"],
-         segments=["battery-six-cells"],
-         points=[["Plastic partitions separate the cells.", "پلاسٹک کی دیواریں سیل الگ رکھتی ہیں۔"],
-                 ["This battery has six cells.", "اس بیٹری میں چھ سیل ہیں۔"]]),
-    dict(prompt=["How are the cells connected? Name the arrangement and describe one link.",
-                 "سیل کس ترتیب سے جڑے ہیں؟ دو ساتھ والے سیل کا جوڑ سمجھائیں۔"],
-         segments=["battery-terminals", "battery-cell-links"],
-         points=[["The cells are connected in series.", "سیل سیریز میں جڑے ہیں۔"],
-                 ["The negative of one cell connects to the positive of the next.",
-                  "ایک سیل کا منفی سرا اگلے کے مثبت سرے سے جڑتا ہے۔"]]),
-    dict(prompt=["What do the separators prevent, and what can pass through them?",
-                 "پلیٹوں کے درمیان موجود تہیں کیا روکتی ہیں اور کس چیز کو گزرنے دیتی ہیں؟"],
-         segments=["battery-plate-arrangement", "battery-separators"],
-         points=[["They prevent direct contact between positive and negative plates.",
-                  "یہ مثبت اور منفی پلیٹوں کو براہ راست چھونے سے روکتی ہیں۔"],
-                 ["Ions pass through the pores.", "آئن باریک سوراخوں سے گزر جاتے ہیں۔"]]),
-]

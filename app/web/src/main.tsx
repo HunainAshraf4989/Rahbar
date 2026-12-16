@@ -1,3 +1,4 @@
+import { LessonLibrary } from "./LessonLibrary";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,7 +9,7 @@ import {
   BookOpen,
   ChevronRight,
   CircleCheck,
-  ClipboardCheck,
+  NotebookPen,
   Languages,
   LayoutDashboard,
   LoaderCircle,
@@ -86,42 +87,13 @@ function Course({ language, selected }: { language: Language; selected?: string 
   const { items, failed } = useCatalog(selected === undefined, true, selected);
   const ur = language === "ur";
   const t = copy[language];
-  const Forward = ur ? ArrowLeft : ArrowRight;
   const item = selected !== undefined && items?.find(row => !selected || row.id === selected);
   if (item) return <Lesson key={item.id} language={language} item={item} />;
   if (selected !== undefined && !items && !failed) return <LessonLoader ur={ur}/>;
   const unavailable = selected !== undefined && items;
-  return (
-    <main className="shell course-page" id="main">
-      <div className="page-heading">
-        <h1>{ur ? "میرے کورسز" : "My Courses"}</h1>
-        {unavailable ? <p role="alert">{ur ? "سبق دستیاب نہیں ہے۔" : "Lesson unavailable."} <a href="#course">{t.back}</a></p>
-          : failed && !items ? <p role="alert">{ur ? "اسباق لوڈ نہیں ہو سکے۔" : "Couldn’t load lessons."} <button className="button secondary" onClick={() => location.reload()}>{t.reconnect}</button></p>
-          : !items ? <p role="status">{ur ? "اسباق لوڈ ہو رہے ہیں…" : "Loading lessons…"}</p>
-          : !items.length && <p>{ur ? "ابھی کوئی سبق شائع نہیں ہوا۔" : "No lessons published yet."}</p>}
-      </div>
-      {items?.map((row, index) => {
-        const text = labels(row, language);
-        return <section key={row.id} className="course-section">
-          {items[index - 1]?.course_id !== row.course_id && <h2><BookOpen size={20} aria-hidden="true" />{text.course}</h2>}
-          <article className="course-card">
-            <div className="course-copy">
-              <div className="lesson-kind"><AudioLines size={19} aria-hidden="true" />{t.voice}</div>
-              <h2>{text.title}</h2>
-              {text.description && <p>{text.description}</p>}
-              <a href={"#lesson/" + row.id} className="button primary">
-                {t.open}<Forward size={18} aria-hidden="true" />
-              </a>
-            </div>
-            <div className="course-art">
-              <img loading="lazy" src={"/dev/lecture/preview?lesson=" + row.id} alt=""
-                onError={event => { event.currentTarget.hidden = true; }} />
-            </div>
-          </article>
-        </section>;
-      })}
-    </main>
-  );
+  const notice = unavailable ? <p role="alert">{ur ? "سبق دستیاب نہیں ہے۔" : "Lesson unavailable."} <a href="#course">{t.back}</a></p>
+    : failed && !items ? <p role="alert">{ur ? "اسباق لوڈ نہیں ہو سکے۔" : "Couldn’t load lessons."} <button className="button secondary" onClick={() => location.reload()}>{t.reconnect}</button></p> : null;
+  return <LessonLibrary items={items} language={language} heading={ur ? "میرے کورسز" : "My Courses"} notice={notice}/>;
 }
 
 function Lesson({ language, item }: { language: Language; item: Entry }) {
@@ -164,17 +136,6 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
           ) ?? -1) + 1,
         );
   const position = current || Math.min(completed + 1, total);
-  useEffect(() => {
-    if (!lesson || !session) return;
-    sessionStorage.setItem("rahbar.lesson.last", item.id);
-    const previous = Number(
-      sessionStorage.getItem("rahbar.lesson." + item.id + ".progress") ?? 0,
-    );
-    sessionStorage.setItem(
-      "rahbar.lesson." + item.id + ".progress",
-      String(Math.max(previous, completed)),
-    );
-  }, [completed, lesson, session, item.id]);
   const isPlaying = [
     "lesson",
     "answer",
@@ -539,8 +500,8 @@ function App() {
     },
     {
       path: "#quiz",
-      label: ur ? "کوئز اور زبانی جائزہ" : "Quiz & viva",
-      icon: ClipboardCheck,
+      label: ur ? "جائزے" : "Assessments",
+      icon: NotebookPen,
     },
   ];
   const selectedRoute =
@@ -840,6 +801,7 @@ function App() {
               <Platform
                 key={platform}
                 page={platform}
+                studentName={account?.full_name ?? undefined}
                 language={language}
                 onAccount={setAccount}
               />

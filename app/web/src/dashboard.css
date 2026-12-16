@@ -1,0 +1,52 @@
+.shell.dashboard { max-width:1010px; padding-block:36px 92px; }
+.dashboard-welcome {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:28px clamp(24px,4vw,52px); min-height:235px;
+  border-radius:var(--radius); background:var(--forest-deep);
+  color:var(--on-forest); position:relative; overflow:hidden;
+}
+.dashboard-welcome::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(#f7dba62b 1px,transparent 1px) center / 19px 19px;
+  mask-image:linear-gradient(to left,black,transparent 76%);
+}
+.dashboard-welcome div { min-width:0; position:relative; }
+.dashboard-welcome p { font-size:.85rem; font-weight:500; color:var(--cover-title); }
+.dashboard-welcome h1 { font-size:clamp(2rem,4vw,3.1rem); font-weight:500; margin:6px 0 24px; line-height:1.15; overflow-wrap:anywhere; }
+.dashboard-welcome .button { color:var(--on-accent); background:var(--accent); }
+.dashboard-welcome .button:hover { background:var(--cover-title); }
+.study-books { width:35%; max-height:190px; color:var(--cover-title); flex:none; }
+.dashboard h2 { font-size:1.5rem; margin:32px 0 5px; }
+.dashboard section > p { color:var(--muted); margin:0 0 18px; font-size:.92rem; }
+.progress-table { container-type:inline-size; overflow:hidden; }
+.progress-table ul { padding:0; margin:0; list-style:none; }
+.progress-line {
+  display:grid; align-items:center; grid-template-columns:2.2fr 1fr 1fr;
+  gap:20px; padding:20px 25px; color:var(--muted); font-size:.88rem;
+}
+.progress-line + .progress-line { border-top:1px solid var(--line); }
+.progress-head { background:#dfe6d6; color:var(--ink); padding-block:14px; font-weight:600; }
+.progress-head div { display:flex; align-items:center; gap:8px; }
+.progress-head svg { width:17px; height:17px; }
+.progress-line div > span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.progress-lesson small { display:block; margin-bottom:5px; font-size:.79rem; }
+.progress-lesson a { font-size:1rem; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.progress-lesson a:hover { text-decoration:underline; text-underline-offset:3px; }
+.progress-line bdi { color:var(--forest); font-weight:600; font-variant-numeric:tabular-nums; }
+.earned { background:#e5efdf; border-radius:6px; padding:4px 9px; display:inline-block; }
+.score-retry { grid-column:span 2; background:none; border:0; color:var(--forest); cursor:pointer; text-decoration:underline; }
+.progress-table .practice-actions { margin:0; padding:14px 20px; border-top:1px solid var(--line); }
+[dir=rtl] .dashboard-welcome h1 { line-height:1.5; }
+@container(max-width:730px) {
+  .progress-head { display:none; }
+  li.progress-line { grid-template-columns:1fr 1fr; gap:14px; padding:18px; }
+  .progress-lesson { grid-column:1/-1; }
+  .progress-line div > span { position:static; clip-path:none; width:auto; height:auto; display:block; font-weight:600; color:var(--ink); margin-bottom:4px; }
+  .progress-table .practice-actions { padding:12px; gap:6px; }
+  .progress-table .practice-actions .button { padding-inline:9px; font-size:.85rem; }
+}
+@media(max-width:620px) {
+  .study-books { display:none; }
+  .dashboard-welcome { min-height:200px; }
+  .shell.dashboard { padding-block-start:24px; }
+}

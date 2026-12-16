@@ -25,6 +25,7 @@ export function BookWelcome({
   const [lifting, setLifting] = useState(false);
   const flight = useRef<Animation | null>(null);
   useEffect(() => {
+    if (!page) setRevealing(false);
     document.title = page === "signup" ? "Sign up | Rahbar" : page === "login" ? "Log in | Rahbar" : "Rahbar | Your learning companion";
     const heading = document.querySelector<HTMLElement>(".welcome h1");
     if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -54,7 +55,14 @@ export function BookWelcome({
       return;
     }
     setLifting(true);
-    const box = book.getBoundingClientRect();
+    // Measure before perspective and rotation change the visible bounds.
+    const stage = book.parentElement!.getBoundingClientRect();
+    const { width, height, transform } = getComputedStyle(book);
+    const w = parseFloat(width);
+    const h = parseFloat(height);
+    const x = stage.left + stage.width / 2;
+    const y = stage.top + stage.height / 2;
+    const lifted = "translateY(-18px) scale(1.06)";
     const clone = book.cloneNode(true) as HTMLElement;
     clone.removeAttribute("href");
     clone.removeAttribute("aria-label");
@@ -62,24 +70,24 @@ export function BookWelcome({
     clone.classList.add("book-flight");
     Object.assign(clone.style, {
       position: "fixed",
-      left: box.x + "px",
-      top: box.y + "px",
-      width: box.width + "px",
-      height: box.height + "px",
-      transform: "none",
+      left: x - w / 2 + "px",
+      top: y - h / 2 + "px",
+      width,
+      height,
+      transform: `perspective(1600px) ${transform}`,
       margin: "0",
       zIndex: "100",
       pointerEvents: "none",
-      transformOrigin: "top left",
+      transition: "none",
     });
     document.body.appendChild(clone);
     overlay.current = clone;
     book.style.visibility = "hidden";
     try {
       flight.current = clone.animate(
-        [{ transform: "none" }, { transform: "translateY(-40px) scale(1.1)" }],
+        [{ transform: clone.style.transform }, { transform: lifted }],
         {
-          duration: 420,
+          duration: 300,
           easing: "cubic-bezier(.22,.7,.22,1)",
           fill: "forwards",
         },
@@ -96,20 +104,22 @@ export function BookWelcome({
       }
       if (!target) return;
       const rect = target.getBoundingClientRect();
-      const destination = `translate(${rect.x - box.x}px, ${rect.y - box.y}px) scale(${rect.width / box.width}, ${rect.height / box.height})`;
+      const scale = Math.min(rect.width / w, rect.height / h);
+      const dx = (ur ? rect.right - w * scale / 2 : rect.left + w * scale / 2) - x;
+      const dy = rect.top + rect.height / 2 - y;
+      const destination = `translate(${dx}px, ${dy}px) scale(${scale})`;
       flight.current = clone.animate(
         [
-          { transform: "translateY(-40px) scale(1.1)" },
+          { transform: lifted },
           { transform: destination },
         ],
         {
-          duration: 420,
+          duration: 300,
           easing: "cubic-bezier(.22,.7,.22,1)",
           fill: "forwards",
         },
       );
       await flight.current.finished;
-      clone.style.perspective = "1600px";
       const cover = clone.querySelector<HTMLElement>(".book-cover");
       const pages = clone.querySelector<HTMLElement>(".book-pages");
       const ribbon = clone.querySelector<HTMLElement>(".book-ribbon");
@@ -124,7 +134,7 @@ export function BookWelcome({
             { transform: ur ? "rotateY(180deg)" : "rotateY(-180deg)" },
           ],
           {
-            duration: 950,
+            duration: 760,
             easing: "cubic-bezier(.4,.05,.2,1)",
             fill: "forwards",
           },
@@ -138,7 +148,6 @@ export function BookWelcome({
       overlay.current = null;
       book.style.visibility = "";
       setLifting(false);
-      setRevealing(false);
     }
   }
   const Forward = ur ? ArrowLeft : ArrowRight;
@@ -205,10 +214,6 @@ export function BookWelcome({
                 <strong>Rahbar</strong>
               </span>
               <span className="book-ribbon" aria-hidden="true" />
-            </a>
-            <a className="book-invitation" onClick={openBook} href="#signup">
-              {t("Open", "کھولیں")}
-              <Forward size={17} aria-hidden="true" />
             </a>
           </div>
         </main>
