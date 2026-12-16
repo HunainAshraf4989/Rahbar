@@ -1,8 +1,9 @@
+import "./practice.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, ClipboardCheck, Mic, RotateCcw, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, Speech, RotateCcw } from "lucide-react";
 import { VivaRecorder } from "./VivaRecorder";
 import { useCatalog, labels, type Entry } from "./catalog";
-import "./practice.css";
+import { LessonLibrary } from "./LessonLibrary";
 
 type Kind = "quiz" | "viva";
 type Pair = [string, string];
@@ -40,7 +41,6 @@ export function usePractice(id?: string) {
   return { data: data?.lesson === id ? data : undefined, missing, failed, reload: () => setRun(r => r + 1) };
 }
 
-const pageSize = 4;
 type Feedback = { kind: Kind; data: Practice; title: string };
 
 function LessonPractice({ entry, ur, review }: {
@@ -48,19 +48,9 @@ function LessonPractice({ entry, ur, review }: {
 }) {
   const t = (en: string, u: string) => ur ? u : en;
   const Forward = ur ? ArrowLeft : ArrowRight;
-  const {title, course} = labels(entry, ur ? "ur" : "en");
+  const {title} = labels(entry, ur ? "ur" : "en");
   const {data, failed, missing, reload} = usePractice(entry.id);
-  return <article className="practice-row" aria-label={title}>
-    <div className="practice-art">
-      <img loading="lazy" alt="" src={"/dev/lecture/preview?lesson=" + entry.id}
-        onError={e => {e.currentTarget.hidden = true;}}/>
-    </div>
-    <div className="practice-name">
-      <small>{course}</small>
-      <h2>{title}</h2>
-      <a href={"#lesson/" + entry.id}><BookOpen size={16}/>{t("Review lesson", "سبق دہرائیں")}</a>
-    </div>
-    {missing ? <p>{t("Practice coming soon", "مشق جلد دستیاب ہوگی")}</p> :
+  return missing ? <p>{t("Practice coming soon", "مشق جلد دستیاب ہوگی")}</p> :
       failed ? <button className="button secondary" onClick={reload}>{t("Retry loading", "دوبارہ کوشش کریں")}</button> :
       <div className="practice-options">
         {(["quiz", "viva"] as const).map(kind => {
@@ -69,7 +59,7 @@ function LessonPractice({ entry, ur, review }: {
           const name = quiz ? t("Quiz", "کوئز") : t("Spoken viva", "زبانی جائزہ");
           const action = result ? t("Retake", "دوبارہ دیں") : t("Start", "شروع کریں");
           return <div key={kind} className="practice-option">
-            <span className={"practice-icon " + kind}>{quiz ? <ClipboardCheck size={21}/> : <Mic size={21}/>}</span>
+            <span className={"practice-icon " + kind}>{quiz ? <ListChecks size={21}/> : <Speech size={21}/>}</span>
             <div>
               <strong>{name}</strong>
               {result && data ?
@@ -85,8 +75,7 @@ function LessonPractice({ entry, ur, review }: {
             </a>
           </div>;
         })}
-      </div>}
-  </article>;
+      </div>;
 }
 
 export function PracticePage({ ur, mode }: { ur: boolean; mode?: Kind }) {
@@ -96,52 +85,24 @@ export function PracticePage({ ur, mode }: { ur: boolean; mode?: Kind }) {
   const { data, failed, missing, reload } = usePractice(mode ? current?.id : undefined);
   const t = (en: string, u: string) => ur ? u : en;
   const [review, setReview] = useState<Feedback>();
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
   const Back = ur ? ArrowRight : ArrowLeft;
-  const heading = t("Quiz & viva", "کوئز اور زبانی جائزہ");
+  const heading = t("Assessments", "جائزے");
   const text = current && labels(current, ur ? "ur" : "en");
-  const matches = items?.filter(row =>
-    [row.title, row.title_ur, row.course, row.course_ur].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  const last = Math.max(0, Math.ceil((matches?.length ?? 0) / pageSize) - 1);
-  const index = Math.min(page, last);
-
-  function changePage(next: number) {
-    setPage(next);
-    window.scrollTo(0, 0);
-  }
-
-  if (review) return <Attempt data={review.data} kind={review.kind} ur={ur}
-    lessonTitle={review.title} previous={review.data.latest[review.kind]} back={() => setReview(undefined)}/>;
   if (mode && data && text) return <Attempt key={data.lesson} lessonTitle={text.title} data={data} ur={ur} kind={mode}/>;
-  return <main id="main" className={"shell practice" + (mode ? " attempt" : "")}>
-    {mode && <a className="practice-back" href="#quiz"><Back size={16}/>{heading}</a>}
-    <div className="practice-heading">
-      <h1>{mode ? (mode === "quiz" ? t("Quiz", "کوئز") : t("Spoken viva", "زبانی جائزہ")) : heading}</h1>
-      {!mode && items && items.length > pageSize &&
-        <label className="practice-search"><Search size={18}/>
-          <input type="search" value={search} placeholder={t("Find a lesson", "سبق تلاش کریں")}
-            aria-label={t("Find a lesson", "سبق تلاش کریں")} onChange={e => {setSearch(e.target.value);setPage(0);}}/>
-        </label>}
-    </div>
-    {catalogError && !items || failed && !missing ?
-      <button className="button secondary" onClick={failed ? reload : () => location.reload()}>{t("Retry loading", "دوبارہ کوشش کریں")}</button>
-      : missing || (mode && items && !current) ? <p role="status">{t("Practice isn’t available for this lesson yet.", "اس سبق کی مشق ابھی دستیاب نہیں۔")}</p>
-      : !matches || mode ? <div role="status" className="practice-loading">
-        <span>{mode ? t("Loading questions…", "سوالات لوڈ ہو رہے ہیں…") : t("Loading lessons…", "اسباق لوڈ ہو رہے ہیں…")}</span>
-        <div aria-hidden="true"/>{!mode && <div aria-hidden="true"/>}
-      </div> : !matches.length ? <p role="status">{t("No lessons found.", "کوئی سبق نہیں ملا۔")}</p> :
-      <div className="practice-list">
-        {matches.slice(index * pageSize, (index + 1) * pageSize).map(entry =>
-          <LessonPractice key={entry.id} entry={entry} ur={ur} review={value => {
-            setReview(value); window.scrollTo(0, 0);
-          }}/>)}
-        {last > 0 && <div className="practice-actions">
-          <button className="button secondary" disabled={!index} onClick={() => changePage(index-1)}>{t("Previous", "پچھلا")}</button>
-          <bdi>{index+1} / {last+1}</bdi>
-          <button className="button secondary" disabled={index === last} onClick={() => changePage(index+1)}>{t("Next", "اگلا")}</button>
-        </div>}
-      </div>}
+  const retry = <button className="button secondary" onClick={failed ? reload : () => location.reload()}>{t("Retry loading", "دوبارہ کوشش کریں")}</button>;
+  if (!mode) return <LessonLibrary items={items} language={ur ? "ur" : "en"} heading={heading}
+    detail={review && <Attempt data={review.data} kind={review.kind} ur={ur}
+      lessonTitle={review.title} previous={review.data.latest[review.kind]} back={() => setReview(undefined)}/>}
+    notice={catalogError && !items ? retry : null}
+    renderOptions={entry => <LessonPractice entry={entry} ur={ur} review={value => {
+      setReview(value); window.scrollTo(0, 0);
+    }}/>}/>;
+  return <main id="main" className="shell practice attempt">
+    <a className="practice-back" href="#quiz"><Back size={16}/>{heading}</a>
+    <h1>{mode === "quiz" ? t("Quiz", "کوئز") : t("Spoken viva", "زبانی جائزہ")}</h1>
+    {catalogError && !items || failed && !missing ? retry :
+      missing || (items && !current) ? <p role="status">{t("Practice isn’t available for this lesson yet.", "اس سبق کی مشق ابھی دستیاب نہیں۔")}</p> :
+      <div role="status" className="practice-loading">{t("Loading questions…", "سوالات لوڈ ہو رہے ہیں…")}<div aria-hidden="true"/></div>}
   </main>;
 }
 
@@ -192,7 +153,7 @@ function Attempt({ lessonTitle, data, ur, kind, previous, back }: {
   }
 
   return <main id="main" className="shell practice attempt">
-    <a className="practice-back" href="#quiz" onClick={back}><Back size={16}/>{t("Quiz & viva", "کوئز اور زبانی جائزہ")}</a>
+    <a className="practice-back" href="#quiz" onClick={back}><Back size={16}/>{t("Assessments", "جائزے")}</a>
     <p className="attempt-lesson">{title}</p>
     <h1>{lessonTitle}</h1>
     {result ? <>

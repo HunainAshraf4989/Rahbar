@@ -8,7 +8,7 @@ import {
   BookOpen,
   ChevronRight,
   CircleCheck,
-  ClipboardCheck,
+  NotebookPen,
   Languages,
   LayoutDashboard,
   LoaderCircle,
@@ -164,17 +164,6 @@ function Lesson({ language, item }: { language: Language; item: Entry }) {
           ) ?? -1) + 1,
         );
   const position = current || Math.min(completed + 1, total);
-  useEffect(() => {
-    if (!lesson || !session) return;
-    sessionStorage.setItem("rahbar.lesson.last", item.id);
-    const previous = Number(
-      sessionStorage.getItem("rahbar.lesson." + item.id + ".progress") ?? 0,
-    );
-    sessionStorage.setItem(
-      "rahbar.lesson." + item.id + ".progress",
-      String(Math.max(previous, completed)),
-    );
-  }, [completed, lesson, session, item.id]);
   const isPlaying = [
     "lesson",
     "answer",
@@ -539,8 +528,8 @@ function App() {
     },
     {
       path: "#quiz",
-      label: ur ? "کوئز اور زبانی جائزہ" : "Quiz & viva",
-      icon: ClipboardCheck,
+      label: ur ? "جائزے" : "Assessments",
+      icon: NotebookPen,
     },
   ];
   const selectedRoute =
@@ -840,6 +829,7 @@ function App() {
               <Platform
                 key={platform}
                 page={platform}
+                studentName={account?.full_name ?? undefined}
                 language={language}
                 onAccount={setAccount}
               />
