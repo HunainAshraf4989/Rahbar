@@ -11,10 +11,10 @@ function ProgressRow({ entry, language }: { entry: Entry; language: Language }) 
   const {data, failed, missing, reload} = usePractice(entry.id);
   const ur = language === "ur";
   const {title, course} = labels(entry, language);
-  function score(kind: "quiz" | "viva") {
+  function quizScore() {
     if (missing) return ur ? "دستیاب نہیں" : "Not published";
     if (!data) return "…";
-    const result = data.latest[kind];
+    const result = data.latest.quiz;
     return result ? <bdi className="earned">{result.points} / {result.total}</bdi> : ur ? "شروع نہیں کیا" : "Not attempted";
   }
   return <li className="progress-line">
@@ -24,8 +24,8 @@ function ProgressRow({ entry, language }: { entry: Entry; language: Language }) 
     </div>
     {failed && !missing ? <button className="score-retry" onClick={reload}>{ur ? "دوبارہ کوشش کریں" : "Retry scores"}</button> :
       <>
-        <div><span>{ur ? "کوئز" : "Quiz"}</span>{score("quiz")}</div>
-        <div><span>{ur ? "زبانی جائزہ" : "Spoken viva"}</span>{score("viva")}</div>
+        <div><span>{ur ? "کوئز" : "Quiz"}</span>{quizScore()}</div>
+        <div><span>{ur ? "زبانی جائزہ" : "Spoken viva"}</span>{ur ? "جلد دستیاب ہوگا" : "Coming soon"}</div>
       </>}
   </li>;
 }

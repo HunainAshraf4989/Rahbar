@@ -48,27 +48,3 @@ QUIZ = [
                 "لیچنگ ریلے حالت برقرار رکھ سکتا ہے۔ نان لیچنگ ریلے واپس آ جاتا ہے۔"],
     },
 ]
-
-VIVA = [
-    {
-        "prompt": ["Why use a relay between a small switch and a high-current load?",
-                   "چھوٹے سوئچ اور زیادہ کرنٹ والے لوڈ کے درمیان ریلے کیوں استعمال کرتے ہیں؟"],
-        "segments": ["relay-purpose", "relay-vehicle"],
-        "points": [["The small switch controls the coil with a low current.", "چھوٹا سوئچ کم کرنٹ سے کوائل کو کنٹرول کرتا ہے۔"],
-                   ["The relay contacts carry the larger load current.", "ریلے کے کانٹیکٹس لوڈ کا زیادہ کرنٹ گزارتے ہیں۔"]],
-    },
-    {
-        "prompt": ["Explain how current in the coil closes normally open contacts.",
-                   "کوائل میں کرنٹ گزرنے سے نارملی اوپن کانٹیکٹس کیسے ملتے ہیں؟"],
-        "segments": ["relay-coil", "relay-movement", "relay-contacts"],
-        "points": [["The energized coil creates a magnetic field.", "کوائل میں کرنٹ سے مقناطیسی میدان بنتا ہے۔"],
-                   ["The magnetic pull moves the armature and closes the contacts.", "مقناطیسی کشش آرمیچر کو کھینچتی ہے اور کانٹیکٹس مل جاتے ہیں۔"]],
-    },
-    {
-        "prompt": ["What happens inside a non-latching, normally open relay when coil power is removed?",
-                   "نان لیچنگ نارملی اوپن ریلے کی کوائل کی سپلائی بند ہو تو اندر کیا ہوتا ہے؟"],
-        "segments": ["relay-return", "relay-coil", "relay-contacts"],
-        "points": [["The magnetic field collapses.", "مقناطیسی میدان ختم ہو جاتا ہے۔"],
-                   ["The armature returns and the contacts separate.", "آرمیچر واپس آتا ہے اور کانٹیکٹس الگ ہو جاتے ہیں۔"]],
-    },
-]

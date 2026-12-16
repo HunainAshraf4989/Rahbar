@@ -30,18 +30,3 @@ QUIZ = [
                   ["Whether they store charge", "چارج ذخیرہ کرنے کی صلاحیت"]],
          key=0, why=["Fuses have different current ratings.", "فیوز مختلف مقدار کے کرنٹ کے لیے بنائے جاتے ہیں۔"]),
 ]
-
-VIVA = [
-    dict(prompt=["How can a short circuit damage wiring?", "شارٹ سرکٹ سے تاروں کو کیسے نقصان پہنچ سکتا ہے؟"],
-         segments=["fuse-overcurrent-heat"],
-         points=[["Current can rise suddenly.", "کرنٹ اچانک بڑھ سکتا ہے۔"],
-                 ["Heat can melt the insulation or wire.", "حرارت سے انسولیشن یا تار پگھل سکتی ہے۔"]]),
-    dict(prompt=["Explain how a fuse interrupts excess current.", "فیوز زیادہ کرنٹ کو کیسے روکتا ہے؟"],
-         segments=["fuse-element-opens", "fuse-open-circuit"],
-         points=[["The element heats up and breaks.", "فیوز کا عنصر گرم ہو کر ٹوٹتا ہے۔"],
-                 ["The open circuit stops current flow.", "سرکٹ کھلنے سے کرنٹ رک جاتا ہے۔"]]),
-    dict(prompt=["How does a fuse differ from a relay?", "فیوز اور ریلے کے کام میں کیا فرق ہے؟"],
-         segments=["fuse-relay-contrast"],
-         points=[["A fuse opens the circuit to protect against excess current.", "فیوز زیادہ کرنٹ پر سرکٹ کھول کر حفاظت کرتا ہے۔"],
-                 ["A relay uses a small current to control a larger one.", "ریلے کم کرنٹ سے زیادہ کرنٹ کو کنٹرول کرتا ہے۔"]]),
-]
