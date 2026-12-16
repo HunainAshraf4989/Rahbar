@@ -13,8 +13,11 @@
 .practice-option .button { margin-inline-start:auto; padding-inline:14px; min-height:42px; flex:none; font-weight:600; }
 .start-quiz { color:var(--surface); background:var(--forest); }
 .start-quiz:hover { background:var(--forest-deep); }
-.practice-option .start-viva { color:var(--forest); border:1px solid #a3b5a5; }
-.practice-option .start-viva:hover { background:#e7eee5; }
+.viva-link { color:inherit; text-decoration:none; }
+.viva-link > svg { margin-inline-start:auto; color:var(--forest); }
+.viva-link:hover strong { text-decoration:underline; text-underline-offset:4px; }
+.viva-preview { display:grid; justify-items:center; gap:12px; padding:clamp(48px,10vw,100px) 20px; margin-top:24px; }
+.viva-preview p { margin:0; color:var(--muted); }
 .score-link { background:none; border:0; padding:0; color:var(--forest); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .score-placeholder { display:block; width:8em; height:.8rem; margin-top:5px; background:var(--paper); border-radius:4px; }
 .practice .attempt-lesson { margin:12px 0 4px; color:var(--amber-ink); font-size:.95rem; font-weight:600; }
@@ -30,7 +33,7 @@
   .practice-option small, .score-link { font-size:.78rem; }
 }
 .review, .exercise { padding: clamp(20px,3vw,34px); }
-.practice-meta, .viva-record { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.practice-meta { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .practice-meta { margin-bottom: 22px; color: var(--forest); font-weight:600; }
 .shell.attempt { max-width: 810px; }
 .practice-back { margin-bottom: 14px; }
@@ -44,9 +47,6 @@
 .answer-choice:hover, .answer-choice:has(:checked) { border-color:var(--forest); background:#e8eddd; }
 .answer-choice:has(:checked) b { background:var(--forest); color:var(--surface); }
 .practice .button:disabled { opacity:.48; cursor:default; }
-.viva-record { flex-wrap:wrap; background:var(--paper); border-radius:14px; padding:20px; margin-top:10px; }
-.viva-record audio { max-width:100%; min-width:0; }
-.viva-record i { background:var(--forest); display:inline-block; width:10px; height:10px; border-radius:50%; margin-inline-end:8px; }
 .practice [role=alert] { color:#903b24; }
 .result-summary bdi { color:var(--accent); font-size:2rem; font-weight:600; }
 .result-summary h2 { color:inherit; }
