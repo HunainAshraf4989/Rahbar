@@ -116,3 +116,19 @@ def test_answer_schema_keeps_bounds_locally_without_nested_provider_array_limits
     assert schema['properties']['sentences']['maxItems'] == 12
     with pytest.raises(ValidationError):
         Decision.model_validate({'outcome': 'retrieve', 'queries': ['q'] * 4, 'response_language': 'en'})
+
+
+@pytest.mark.parametrize("status", [404, 429, 503])
+def test_render_logs_distinguish_rejection_and_cooldown(status, caplog):
+    async def run():
+        def handle(request):
+            return httpx.Response(status, text="private-body")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            router = GeminiRouter(client, "private-key", ["test-model"])
+            for _ in range(2):
+                with pytest.raises(QuotaExhausted):
+                    await router.generate_once("private-instruction", {"text": "private-text"}, {})
+    asyncio.run(run())
+    assert f"provider=gemini stage=answer model=test-model status={status}" in caplog.text
+    assert "provider=gemini stage=answer status=cooldown" in caplog.text
+    assert "private-" not in caplog.text

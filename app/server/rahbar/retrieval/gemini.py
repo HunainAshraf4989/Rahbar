@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 class QuotaExhausted(RuntimeError):
@@ -84,7 +87,11 @@ class GeminiRouter:
                                   **({'responseJsonSchema': generation_schema(schema)}
                                      if schema is not None else {})}}, timeout=45)
                 except httpx.RequestError:
+                    logger.warning('tutor_failure provider=gemini stage=answer model=%s status=transport', model)
                     raise RuntimeError('Gemini transport failure') from None
+                if response.is_error:
+                    logger.warning('tutor_failure provider=gemini stage=answer model=%s status=%d',
+                                   model, response.status_code)
                 if response.status_code == 404:
                     self.cooldown[model] = float('inf')
                     continue
@@ -111,6 +118,8 @@ class GeminiRouter:
                 except (KeyError, IndexError, TypeError, ValueError):
                     raise RuntimeError('Invalid Gemini structured response') from None
                 return ModelResponse(result, model, tuple(attempted))
+            if not attempted:
+                logger.warning('tutor_failure provider=gemini stage=answer status=cooldown')
             raise QuotaExhausted('No configured model currently has available capacity')
 
     async def generate_once(self, instruction: str, payload: dict[str, Any],

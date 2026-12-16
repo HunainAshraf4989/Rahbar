@@ -1,6 +1,7 @@
 """Batch ElevenLabs adapters implementing the existing STT/TTS ports."""
 
 import base64
+import logging
 from collections.abc import AsyncIterator
 from time import perf_counter
 
@@ -13,6 +14,7 @@ from rahbar.contracts.ports import SynthesisChunk, TurnContext
 from rahbar.engine.runtime import ProviderError, check_cancelled
 from rahbar.language import speech_language
 
+logger = logging.getLogger(__name__)
 BASE_URL = "https://api.elevenlabs.io/v1"
 
 
@@ -22,6 +24,7 @@ class ElevenLabs:
         self.client = client
 
     async def _post(self, path: str, **kwargs: object) -> httpx.Response:
+        stage = "stt" if path == "/speech-to-text" else "tts"
         try:
             response = await self.client.post(
                 BASE_URL + path,
@@ -30,8 +33,10 @@ class ElevenLabs:
                 **kwargs,  # type: ignore[arg-type]
             )
         except httpx.TimeoutException:
+            logger.warning("tutor_failure provider=elevenlabs stage=%s status=timeout", stage)
             raise ProviderError("timeout") from None
         except httpx.RequestError:
+            logger.warning("tutor_failure provider=elevenlabs stage=%s status=transport", stage)
             raise ProviderError() from None
         if response.is_error:
             # Never propagate a provider body: it can contain text or credentials.
@@ -51,6 +56,8 @@ class ElevenLabs:
                 code = "throttled"
             else:
                 code = "unavailable"
+            logger.warning("tutor_failure provider=elevenlabs stage=%s status=%d code=%s",
+                           stage, response.status_code, code)
             raise ProviderError(code)
         return response
 

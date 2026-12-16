@@ -150,3 +150,17 @@ def test_unsupported_script_and_unprepared_speech_fail_closed():
     normalizer = BasicNormalizer()
     with pytest.raises(InputError):
         normalizer.canonicalize("नमस्ते", "stt", "test")
+
+
+@pytest.mark.parametrize("path,stage", [("/speech-to-text", "stt"), ("/text-to-speech/private-voice", "tts")])
+def test_render_logs_speech_stage_without_request_or_response(path, stage, caplog):
+    async def run():
+        def handle(request):
+            return httpx.Response(429, json={"detail": {"status": "private-status", "message": "private-body"}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            speech = ElevenLabs(Settings("private-key", "private-voice"), client)
+            with pytest.raises(ProviderError):
+                await speech._post(path, json={"text": "private-question"})
+    asyncio.run(run())
+    assert f"provider=elevenlabs stage={stage} status=429 code=throttled" in caplog.text
+    assert "private-" not in caplog.text
