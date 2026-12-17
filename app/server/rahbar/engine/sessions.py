@@ -4,7 +4,9 @@ import asyncio
 import base64
 import io
 import json
+import re
 import sqlite3
+import unicodedata
 import wave
 from contextlib import closing
 from dataclasses import dataclass
@@ -17,12 +19,14 @@ from fastapi import WebSocket, WebSocketDisconnect
 from rahbar.contracts.events import parse_event
 from rahbar.contracts.models import (
     ApprovedSentence,
+    AssetManifest,
     AudioFormat,
     Capabilities,
     LessonCursor,
     PreparedLesson,
     SessionState,
     TeachingContext,
+    VisualTarget,
 )
 from rahbar.contracts.ports import TurnContext
 from rahbar.engine.audio import InputError, pcm_to_wav
@@ -82,10 +86,42 @@ class PlaybackTicket:
     reply: ConfirmedReply | None = None
 
 
+def answer_target(lesson: PreparedLesson, asset: AssetManifest | None,
+                  question: str, evidence_ids: list[str]) -> VisualTarget | None:
+    """Reuse a prepared cue. Course passage IDs need not match lesson IDs."""
+    if len(evidence_ids) == 1:
+        for segment in lesson.sentences:
+            if segment.evidence_ids == evidence_ids and segment.visual_target:
+                return segment.visual_target
+    if asset is None or not evidence_ids:
+        return None
+
+    def words(text: str) -> str:
+        return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", text).casefold()))
+
+    query = " " + words(question) + " "
+    matches = set()
+    for part in asset.parts:
+        names = (part.part_id.replace("_", " "), part.label_en, part.label_ur, part.spoken_ur)
+        if any(f" {words(name)} " in query for name in names):
+            matches.add(part.part_id)
+    if len(matches) != 1:
+        return None
+    for segment in lesson.sentences:
+        target = segment.visual_target
+        if (target and target.part_id in matches and target.asset_id == asset.asset_id
+                and target.asset_version == asset.asset_version
+                and any(view.view_id == target.view_id and view.frame_id == target.frame_id
+                        and target.part_id in view.visible_parts for view in asset.views)):
+            return target
+    return None
+
+
 class LectureConnection:
     def __init__(self, socket: WebSocket, state: SessionState, store: SessionStore,
                  lesson: PreparedLesson, directory: Path, pipeline: Pipeline,
-                 conversation: LessonConversation | None = None) -> None:
+                 conversation: LessonConversation | None = None, *, asset: AssetManifest | None = None) -> None:
+        self.asset = asset
         self.socket, self.state, self.store = socket, state, store
         self.lesson, self.directory, self.pipeline = lesson, directory, pipeline
         self.context: TurnContext | None = None
@@ -264,10 +300,8 @@ class LectureConnection:
             with wave.open(io.BytesIO(result.wav), "rb") as wav:
                 pcm = wav.readframes(wav.getnframes())
             sentence = result.sentences[0]
-            if (result.outcome == "answered" and sentence.visual_target is None
-                    and len(sentence.evidence_ids) == 1):
-                target = next((segment.visual_target for segment in self.lesson.sentences
-                               if segment.evidence_ids == sentence.evidence_ids), None)
+            if result.outcome == "answered" and sentence.visual_target is None:
+                target = answer_target(self.lesson, self.asset, result.transcript, sentence.evidence_ids)
                 sentence = sentence.model_copy(update={"visual_target": target})
             await self.audio(sentence, pcm, "answer", context,
                 resume_lesson=resume_lesson and result.outcome != "clarification",

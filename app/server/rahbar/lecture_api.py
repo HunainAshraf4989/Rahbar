@@ -1,8 +1,8 @@
 """Local-only lecture endpoints; accounts remain the platform owner's boundary."""
 
 import asyncio
-import hashlib
 import base64
+import hashlib
 import re
 from contextlib import suppress
 from pathlib import Path
@@ -247,7 +247,8 @@ def register_lecture_routes(app: FastAPI, root: Path = Path(".")) -> None:
                 await previous.socket.close(code=1000)
                 state = await service.state(session_id)
             connection = LectureConnection(socket, state, service.store,
-                service.lesson, service.directory, service.pipeline, service.conversation(session_id))
+                service.lesson, service.directory, service.pipeline, service.conversation(session_id),
+                asset=service.asset)
             service.connections[session_id] = connection
             try:
                 await connection.activate()

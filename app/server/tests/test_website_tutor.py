@@ -27,6 +27,7 @@ def website(prepared, monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "sentence_transformers", embeddings)
     _, lesson, directory, _, _ = prepared
     payloads, speech, closed, compositions = [], [], [], []
+    voice = SimpleNamespace(text="voice question")
     record = dict(passage_id="course-relay", canonical_text="A relay is an electromagnetic switch.",
                   provenance=[dict(location="source", source_hash="hash")], unit_ids=[])
     index = SimpleNamespace(records=[record], collection="fixture-index",
@@ -53,7 +54,7 @@ def website(prepared, monkeypatch, tmp_path):
                 "content": {"parts": [{"text": json.dumps(result)}]}}]})
         speech.append(request.url.path)
         if request.url.path.endswith("speech-to-text"):
-            return httpx.Response(200, json={"text": "voice question"})
+            return httpx.Response(200, json={"text": voice.text})
         return httpx.Response(200, content=b"\x01\x00" * 2400,
                               headers={"content-type": "audio/pcm"})
 
@@ -96,7 +97,7 @@ def website(prepared, monkeypatch, tmp_path):
         assert compositions[0]["source_topics"] == {
             entry.source.topic for entry in website_tutor.relay_content(ROOT).entries}
         assert compositions[0]["source_hash"] == website_tutor.relay_content(ROOT).source_file_sha256
-        yield SimpleNamespace(client=client, app=app, payloads=payloads, speech=speech,
+        yield SimpleNamespace(client=client, app=app, payloads=payloads, speech=speech, voice=voice,
                               lesson=lesson, pipeline=app.state.pipeline)
     assert closed == ["pipeline", "index", "http"]
     assert not app.state.pipeline.cache.owners
@@ -277,3 +278,49 @@ def test_shutdown_drains_active_connection_work_and_releases_ownership(website):
     assert closed == ["work", "socket"]
     assert not website.pipeline.cache.owners
     assert not gateway.connections and not gateway.conversations
+
+
+@pytest.mark.parametrize("question", ["What is the armature?", "آرمیچر کیا ہے؟"])
+def test_course_answer_selects_armature_cutaway(website, question):
+    sid = session(website.client)
+    with website.client.websocket_connect(f"/dev/lecture/sessions/{sid}/events") as ws:
+        player = Player(ws)
+        player.send("question.text", {"text": question}, turn_id="armature")
+        events = player.audio()
+        reply = next(e["payload"] for e in events if e["type"] == "sentence.approved")
+        if question == "What is the armature?":
+            assert len(website.payloads) == 2
+            assert website.payloads[0] == website.payloads[1]
+        assert reply["evidence_ids"] == ["course-relay"]
+        target = reply["visual_target"]
+        assert target and (target["view_id"], target["part_id"]) == ("cutaway", "armature")
+
+
+def test_spoken_armature_and_ambiguous_question(website):
+    website.voice.text = "relay ka Armature kya hai?"
+    sid = session(website.client)
+    with website.client.websocket_connect(f"/dev/lecture/sessions/{sid}/events") as ws:
+        player = Player(ws)
+        player.question()
+        events = player.audio()
+        reply = next(e["payload"] for e in events if e["type"] == "sentence.approved")
+        assert reply["visual_target"]["part_id"] == "armature"
+        assert reply["visual_target"]["view_id"] == "cutaway"
+        assert player.read()["payload"]["outcome"] == "answered"
+        confirm(player, events[-1])
+        player.send("question.text", {"text": "Compare coil and armature"}, turn_id="compare")
+        events = player.audio()
+        reply = next(e["payload"] for e in events if e["type"] == "sentence.approved")
+        assert reply["visual_target"] is None
+
+
+def test_visual_lookup_requires_a_valid_lesson_cue(website):
+    from rahbar.engine.sessions import answer_target
+
+    asset = website.app.state.lecture.asset
+    lesson = website.lesson
+    assert answer_target(lesson, asset, "armature", ["a", "b"]).part_id == "armature"
+    assert answer_target(lesson, asset, "armatures", ["a"]) is None
+    assert answer_target(lesson, asset, "armature", []) is None
+    wrong = asset.model_copy(update={"asset_version": "different"})
+    assert answer_target(lesson, wrong, "armature", ["a"]) is None
