@@ -80,7 +80,7 @@ def test_flash_thinking_is_bounded_and_truncated_output_is_rejected(model):
 
 
 @pytest.mark.parametrize('status',[404,429,503])
-def test_answering_phase_never_hides_a_second_provider_attempt(status):
+def test_explicit_single_attempt_limit_is_respected(status):
     called = []
     def handle(request):
         called.append(request.url.path)
@@ -89,7 +89,7 @@ def test_answering_phase_never_hides_a_second_provider_attempt(status):
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             router = GeminiRouter(client,'secret',['first','second'])
             with pytest.raises(QuotaExhausted):
-                await router.generate_once('instruction',{}, {})
+                await router.generate('instruction',{}, {}, max_attempts=1)
     asyncio.run(run())
     assert len(called) == 1
 
@@ -116,3 +116,88 @@ def test_answer_schema_keeps_bounds_locally_without_nested_provider_array_limits
     assert schema['properties']['sentences']['maxItems'] == 12
     with pytest.raises(ValidationError):
         Decision.model_validate({'outcome': 'retrieve', 'queries': ['q'] * 4, 'response_language': 'en'})
+
+
+@pytest.mark.parametrize("status", [404, 429, 503])
+def test_render_logs_distinguish_rejection_and_cooldown(status, caplog):
+    async def run():
+        def handle(request):
+            return httpx.Response(status, text="private-body")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            router = GeminiRouter(client, "private-key", ["test-model"])
+            for _ in range(2):
+                with pytest.raises(QuotaExhausted):
+                    await router.generate_once("private-instruction", {"text": "private-text"}, {})
+    asyncio.run(run())
+    assert f"provider=gemini stage=answer model=test-model status={status}" in caplog.text
+    assert "provider=gemini stage=answer status=cooldown" in caplog.text
+    assert "private-" not in caplog.text
+
+
+@pytest.mark.parametrize("status", [404, 429, 500, 502, 503, 504])
+def test_answer_fails_over_without_repeating_model(status):
+    calls = []
+
+    def handle(request):
+        calls.append(request.url.path)
+        if "first:" in request.url.path:
+            return httpx.Response(status)
+        return httpx.Response(200, json={"candidates": [{"finishReason": "STOP",
+            "content": {"parts": [{"text": "{}"}]}}]})
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            router = GeminiRouter(client, "test", ["first", "second"])
+            response = await router.generate_once("question", {}, {})
+            assert response.attempted == ("first", "second")
+            assert (await router.generate_once("next", {}, {})).attempted == ("second",)
+    asyncio.run(run())
+    assert len(calls) == 3
+
+
+def test_course_model_priority_and_usage_windows(monkeypatch):
+    from datetime import timedelta
+
+    from rahbar.config import COURSE_MODEL_LIMITS, RetrievalSettings
+
+    first, second, third = RetrievalSettings("secret").models
+    assert first == "gemini-3.5-flash-lite"
+    monkeypatch.setitem(COURSE_MODEL_LIMITS, first, (1, 2))
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(
+                200, json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "{}"}]}}]}))) as client:
+            router = GeminiRouter(client, "fixture", [first, second, third])
+            assert (await router.generate_once("", {}, {})).model == first
+            assert (await router.generate_once("", {}, {})).model == second
+            router.minute[first][0] -= 61
+            assert (await router.generate_once("", {}, {})).model == first
+            router.minute[first][0] -= 61
+            assert (await router.generate_once("", {}, {})).model == second
+            router.day -= timedelta(days=1)
+            assert (await router.generate_once("", {}, {})).model == first
+    asyncio.run(run())
+
+
+def test_daily_limit_timeout_and_bounded_attempts():
+    calls = []
+
+    def handle(request):
+        calls.append(request.url.path)
+        if "first:" in request.url.path:
+            return httpx.Response(429, json={"error": {"details": [
+                {"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]}]}})
+        if "second:" in request.url.path:
+            raise httpx.ReadTimeout("private")
+        return httpx.Response(503)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            router = GeminiRouter(client, "fixture", ["first", "second", "third", "fourth"])
+            with pytest.raises(QuotaExhausted):
+                await router.generate_once("", {}, {})
+            assert len(calls) == 3
+            assert "first" in router.limited
+            assert "second" in router.cooldown
+            assert "third" in router.cooldown
+    asyncio.run(run())

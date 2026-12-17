@@ -49,16 +49,16 @@ backend environment, then configure these values in the ignored repository `.env
 ```dotenv
 RAHBAR_TUTOR_MODE=course
 RAHBAR_COURSE_INDEX_DIRECTORY=education_data/retrieval-index
-RAHBAR_RAG_MODELS=gemini-3.5-flash-lite
+RAHBAR_RAG_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash
 ```
 
 The directory must contain matching `index.json`, `validation.json` and
 `passages.jsonl`. Its manifest supplies the pinned embedding revision. For a
 hosted index, use the existing `RAHBAR_QDRANT_URL` and `RAHBAR_QDRANT_API_KEY`
 settings. Existing Gemini and ElevenLabs settings supply answering and speech.
-Use a current, project-approved model allowlist; the model above was used for
-local integration testing. Provider cooldown/error reporting and citation failures
-on relay-to-fuse follow-ups remain backend follow-ups.
+Omit `RAHBAR_RAG_MODELS` to use the default order shown above.
+An explicit list limits failover to those models. Check availability and
+limits for your own project in Google AI Studio.
 No index is built or uploaded at website startup. Course mode fails startup if
 its configuration is incomplete, rather than silently using the relay selector.
 Without an index directory, existing relay mode remains available. Explicit

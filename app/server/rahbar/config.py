@@ -81,10 +81,19 @@ def load_settings(env_file: Path = Path(".env")) -> Settings:
                     gemini_model=model, answer_mode=mode)
 
 
+# Local planning limits (requests per minute, requests per Pacific day).
+# The project may have lower limits. Provider quota responses take precedence.
+COURSE_MODEL_LIMITS = {
+    "gemini-3.5-flash-lite": (15, 500),
+    "gemini-3.1-flash-lite": (15, 500),
+    "gemini-3.6-flash": (5, 20),
+}
+
+
 @dataclass(frozen=True)
 class RetrievalSettings:
     gemini_api_key: str = field(repr=False)
-    models: tuple[str, ...] = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
+    models: tuple[str, ...] = tuple(COURSE_MODEL_LIMITS)
     judge_models: tuple[str, ...] = ("gemini-2.5-pro", "gemini-2.5-flash")
 
 
@@ -95,7 +104,7 @@ def load_retrieval_settings(root: Path) -> RetrievalSettings:
            or values.get('GOOGLE_API_KEY') or '').strip()
     models = tuple(part.strip() for part in
                    (values.get('RAHBAR_RAG_MODELS') or
-                    'gemini-2.5-flash,gemini-2.5-flash-lite').split(','))
+                    ','.join(COURSE_MODEL_LIMITS)).split(','))
     if not key:
         raise ValueError('Missing Gemini API key for text RAG')
     if not models or any(not re.fullmatch(r'[a-zA-Z0-9._-]+', model) for model in models):
