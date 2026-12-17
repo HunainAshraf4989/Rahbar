@@ -52,16 +52,16 @@ RAHBAR_QDRANT_URL=https://your-cluster.example
 RAHBAR_QDRANT_API_KEY=your-server-key
 CLOUDFLARE_ACCOUNT_ID=your-account-id
 CLOUDFLARE_API_TOKEN=your-workers-ai-token
-RAHBAR_RAG_MODELS=gemini-3.5-flash-lite
+RAHBAR_RAG_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash
 ```
 
 The course server uses Qdrant 1.20+ with BM25 scoring on canonical_text.
 BGE-M3 runs on Cloudflare Workers AI. To use the pinned Space instead, set both
 `RAHBAR_EMBEDDING_URL` and `RAHBAR_EMBEDDING_KEY`. No local passages or
 retrieval manifest are needed. Existing Gemini and ElevenLabs settings supply answering and speech.
-Use a current, project-approved model allowlist; the model above was used for
-local integration testing. Provider cooldown/error reporting and citation failures
-on relay-to-fuse follow-ups remain backend follow-ups.
+Omit `RAHBAR_RAG_MODELS` to use the default order shown above.
+An explicit list limits failover to those models. Check availability and
+limits for your own project in Google AI Studio.
 No index is built or uploaded at website startup. Course mode fails startup if
 its configuration is incomplete, rather than silently using the relay selector.
 Use `RAHBAR_TUTOR_MODE=relay` for the local relay demo. `/health/live` reports `answer_mode`.

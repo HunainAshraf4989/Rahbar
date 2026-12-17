@@ -37,6 +37,8 @@ def website(prepared, monkeypatch, tmp_path):
             body = json.loads(json.loads(request.content)["contents"][0]["parts"][0]["text"])
             payloads.append(body)
             question = body["question"]
+            if question == "What is the armature?" and "primary:" in request.url.path:
+                return httpx.Response(503)
             if question == "fail":
                 return httpx.Response(502)
             if question in {"What does it do?", "Which one?"}:
@@ -66,7 +68,7 @@ def website(prepared, monkeypatch, tmp_path):
         SharedClient(transport=httpx.MockTransport(handle), **kwargs))
     monkeypatch.setattr(api, "load_settings", lambda _: Settings("fixture", "voice"))
     monkeypatch.setattr(website_tutor, "load_retrieval_settings",
-                        lambda _: RetrievalSettings("fixture", ("fixture-model",)))
+                        lambda _: RetrievalSettings("fixture", ("primary", "backup", "third", "fourth")))
     monkeypatch.setattr(website_tutor, "load_course_index", lambda *_: index)
     monkeypatch.setenv("RAHBAR_TUTOR_MODE", "course")
     monkeypatch.delenv("RAHBAR_COURSE_INDEX_DIRECTORY", raising=False)
@@ -171,11 +173,12 @@ def test_interrupted_and_failed_replies_do_not_become_context(website):
         end = player.audio()[-1]
         assert player.read()["payload"]["outcome"] == "answered"
         confirm(player, end)
-    assert all(p["history"] == [] for p in website.payloads[:3])
+    assert all(p["history"] == [] for p in website.payloads[:5])
     assert website.payloads[-1]["history"] == [dict(
         question="hello", answer="Hello. What would you like to learn?")]
     assert sum(path.endswith("speech-to-text") for path in website.speech) == 1
-    assert len(website.payloads) == 4  # No website classification or checking calls.
+    assert [p["question"] for p in website.payloads] == [
+        "first", "fail", "fail", "fail", "hello", "voice question"]
 
 
 def test_replaced_connection_cannot_release_new_cache_owner(prepared):

@@ -151,9 +151,10 @@ core AnswerService defaults to supplied content; reviewed-only remains an explic
 This avoids making bulk manual review a prerequisite while keeping uncertain or
 procedural evidence out of the prepared-fact path.
 
-Each answering phase makes at most one provider request. Provider failures stop
-the turn; they do not trigger hidden model fallback or repair calls. Configure
-`RAHBAR_RAG_MODELS` centrally (`RAHBAR_RAG_JUDGE_MODELS` is only for offline evaluation); free-tier confirmation
+Each answering phase tries up to three distinct models in configured order
+on quota, availability or transport failures. Each process tracks minute and
+Pacific-day usage estimates in memory. Restarting resets local counters.
+Configure `RAHBAR_RAG_MODELS` centrally (`RAHBAR_RAG_JUDGE_MODELS` is only for offline evaluation); free-tier confirmation
 is required for hosted CLI runs. All-exhausted, authentication and malformed-output
 errors stop rather than retry forever. No full voice or hosted acceptance is claimed.
 The exact `gemini-2.5-flash` and `gemini-2.5-flash-lite` routes use a 512-token
